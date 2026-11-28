@@ -59,7 +59,7 @@ export function ProductView({ product, colors }: { product: Product; colors: Pro
         <div className="relative aspect-[3/4] flex-1 overflow-hidden rounded-3xl bg-secondary outline-1 -outline-offset-1 outline-black/10">
           {/* All photos stacked; picking a thumbnail crossfades to it. */}
           {product.images.map((src, n) => (
-            <Image key={src} src={src} style={{ objectPosition: focus(src) }} alt={n === image ? fullName(product) : ""} fill priority={n === 0} sizes="(min-width: 768px) 60vw, 100vw" className={`object-cover transition-opacity duration-300 ease-out ${n === image ? "opacity-100" : "opacity-0"}`} />
+            <Image key={src} src={src} style={{ objectPosition: focus(src) }} alt={n === image ? fullName(product) : ""} fill priority={n === 0} sizes="(min-width: 768px) 60vw, 100vw" className={`object-cover transition-opacity duration-450 ease-out ${n === image ? "opacity-100" : "opacity-0"}`} />
           ))}
         </div>
       </div>

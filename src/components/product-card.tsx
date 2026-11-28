@@ -20,11 +20,11 @@ export function ProductCard({ colors }: { colors: Product[] }) {
         <div className="group/photo relative aspect-[3/4] overflow-hidden rounded-2xl bg-secondary outline-1 -outline-offset-1 outline-black/10">
           {/* Every colour's photo is stacked so switching colours crossfades instead of popping. */}
           {colors.map((c, n) => c.images[0] && (
-            <Image key={c.id} src={c.images[0]} alt={n === i ? `${c.name}, ${c.color}` : ""} fill sizes="(min-width: 1024px) 25vw, 50vw" className={`object-cover transition-[opacity,scale] ease-out [transition-duration:300ms,700ms] group-hover/photo:scale-[1.04] ${n === i ? "opacity-100" : "opacity-0"}`} />
+            <Image key={c.id} src={c.images[0]} alt={n === i ? `${c.name}, ${c.color}` : ""} fill sizes="(min-width: 1024px) 25vw, 50vw" className={`object-cover transition-[opacity,scale] ease-out [transition-duration:450ms,700ms] group-hover/photo:scale-[1.04] ${n === i ? "opacity-100" : "opacity-0"}`} />
           ))}
           {/* Model photo on hover; touch screens keep the product photo. */}
           {product.images[1] && (
-            <Image src={product.images[1]} style={{ objectPosition: focus(product.images[1]) }} alt="" fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover opacity-0 transition-[opacity,scale] ease-out group-hover/photo:scale-[1.04] group-hover/photo:opacity-100 [transition-duration:300ms,700ms] [@media(hover:none)]:hidden" />
+            <Image src={product.images[1]} style={{ objectPosition: focus(product.images[1]) }} alt="" fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover opacity-0 transition-[opacity,scale] ease-out group-hover/photo:scale-[1.04] group-hover/photo:opacity-100 [transition-duration:450ms,700ms] [@media(hover:none)]:hidden" />
           )}
           {(soldOut || low) && (
             <span className={`absolute top-3 left-3 rounded-full px-3 py-1 text-[11px] font-bold tracking-wide ${soldOut ? "bg-white text-foreground" : "bg-gold text-maroon-deep"}`}>
