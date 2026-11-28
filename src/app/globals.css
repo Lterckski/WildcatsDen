@@ -130,6 +130,14 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* The store isn't selectable or draggable like a document; form fields and the admin stay selectable. */
+    user-select: none;
+  }
+  input, textarea, select {
+    user-select: text;
+  }
+  img {
+    -webkit-user-drag: none;
   }
   html {
     @apply font-sans;
