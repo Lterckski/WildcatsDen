@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, ViewTransition } from "react";
 import { focus, priceRange } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { Swatch } from "./swatch";
@@ -17,13 +17,16 @@ export function ProductCard({ colors }: { colors: Product[] }) {
     <div className="group reveal">
       <Link href={`/products/${product.slug}`} className="block">
         {/* Its own hover group, so only the photo itself (not the colour circles or text) swaps to the model. */}
+        {/* Named so the photo morphs into the product page's main photo on navigation. */}
+        <ViewTransition name={`photo-${product.slug}`}>
         <div className="group/photo relative aspect-[3/4] overflow-hidden rounded-2xl bg-secondary outline-1 -outline-offset-1 outline-black/10">
-          {product.images[0] && (
-            <Image key={product.images[0]} src={product.images[0]} alt={`${product.name}, ${product.color}`} fill sizes="(min-width: 1024px) 25vw, 50vw" className="animate-in fade-in object-cover transition-[scale] duration-700 ease-out group-hover/photo:scale-[1.04]" />
-          )}
+          {/* Every colour's photo is stacked so switching colours crossfades instead of popping. */}
+          {colors.map((c, n) => c.images[0] && (
+            <Image key={c.id} src={c.images[0]} alt={n === i ? `${c.name}, ${c.color}` : ""} fill sizes="(min-width: 1024px) 25vw, 50vw" className={`object-cover transition-[opacity,scale] ease-out [transition-duration:300ms,700ms] group-hover/photo:scale-[1.04] ${n === i ? "opacity-100" : "opacity-0"}`} />
+          ))}
           {/* Model photo on hover; touch screens keep the product photo. */}
           {product.images[1] && (
-            <Image src={product.images[1]} style={{ objectPosition: focus(product.images[1]) }} alt="" fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover opacity-0 transition-[opacity,scale] duration-700 ease-out group-hover/photo:scale-[1.04] group-hover/photo:opacity-100 [@media(hover:none)]:hidden" />
+            <Image src={product.images[1]} style={{ objectPosition: focus(product.images[1]) }} alt="" fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover opacity-0 transition-[opacity,scale] ease-out group-hover/photo:scale-[1.04] group-hover/photo:opacity-100 [transition-duration:300ms,700ms] [@media(hover:none)]:hidden" />
           )}
           {(soldOut || low) && (
             <span className={`absolute top-3 left-3 rounded-full px-3 py-1 text-[11px] font-bold tracking-wide ${soldOut ? "bg-white text-foreground" : "bg-gold text-maroon-deep"}`}>
@@ -31,6 +34,7 @@ export function ProductCard({ colors }: { colors: Product[] }) {
             </span>
           )}
         </div>
+        </ViewTransition>
       </Link>
       {/* Shown even for one colour so every card lines up. */}
       {(

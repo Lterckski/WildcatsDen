@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { CartProvider } from "@/components/cart";
 import { BagLink } from "@/components/bag-link";
 import { Logo } from "@/components/logo";
@@ -23,7 +24,10 @@ export default function ShopLayout({ children }: LayoutProps<"/">) {
           </nav>
         </div>
       </header>
-      <main id="content" className="flex-1">{children}</main>
+      <main id="content" className="flex-1">
+        {/* Every page change crossfades (timing in globals.css). */}
+        <ViewTransition>{children}</ViewTransition>
+      </main>
       <footer className="zebra relative mt-24 overflow-hidden bg-maroon-deep text-white/80">
         <div className="absolute inset-0 bg-maroon-deep/85" />
         <div className="relative mx-auto max-w-7xl px-4 pt-16 pb-8 md:px-8">
