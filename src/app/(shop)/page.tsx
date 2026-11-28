@@ -60,7 +60,7 @@ export default async function Home() {
       </section>
 
       {/* Category tiles */}
-      <section id="shop" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-16 md:px-8">
+      <section id="shop" className="mx-auto max-w-7xl px-4 pt-16 md:px-8">
         <div className="grid gap-4 sm:grid-cols-2">
           {categories.map((c) => (
             <Link key={c} href={`#${c.toLowerCase()}`} className="group reveal relative block h-64 overflow-hidden rounded-2xl bg-maroon md:h-80">
@@ -80,7 +80,7 @@ export default async function Home() {
       {/* Products by category */}
       <div className="mx-auto max-w-7xl px-4 md:px-8">
         {categories.map((c) => (
-          <section key={c} id={c.toLowerCase()} className="scroll-mt-20 pt-16">
+          <section key={c} id={c.toLowerCase()} className="pt-16">
             <div className="reveal mb-8 flex items-end justify-between gap-4">
               <h2 className="font-display text-5xl tracking-tight text-maroon md:text-6xl">{c.toUpperCase()}</h2>
               <p className="pb-2 text-sm text-muted-foreground">{byDesign(products.filter((p) => p.category === c)).length} designs</p>
@@ -94,7 +94,7 @@ export default async function Home() {
       </div>
 
       {/* How it works */}
-      <section id="how" className="mx-auto mt-24 max-w-7xl scroll-mt-20 px-4 md:px-8">
+      <section id="how" className="mx-auto mt-24 max-w-7xl px-4 md:px-8">
         <div className="rounded-3xl bg-maroon-deep p-8 text-white md:p-12">
           <h2 className="reveal font-display text-5xl tracking-tight md:text-6xl">HOW IT <span className="text-gold">WORKS</span></h2>
           <ol className="mt-10 grid gap-8 md:grid-cols-3">

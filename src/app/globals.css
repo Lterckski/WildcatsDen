@@ -215,21 +215,9 @@
   }
 }
 
-/* Page changes: a quick crossfade; product photos morph from card to product page (named in the components). */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 200ms;
-  animation-timing-function: var(--ease-out);
-}
-::view-transition-group(*) {
-  animation-duration: 300ms;
-  animation-timing-function: var(--ease-out);
-}
-
 /* Reduced motion: nothing moves, scales or blurs; things still fade so changes stay visible. */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  ::view-transition-group(*) { animation-duration: 0s; }
   :root { --rise-y: 0px; --rise-blur: 0px; --settle-scale: 1; --pop-scale: 1; }
   * {
     --tw-enter-translate-x: 0 !important;

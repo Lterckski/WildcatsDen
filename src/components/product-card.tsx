@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, ViewTransition } from "react";
+import { useState } from "react";
 import { focus, priceRange } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { Swatch } from "./swatch";
@@ -17,8 +17,6 @@ export function ProductCard({ colors }: { colors: Product[] }) {
     <div className="group reveal">
       <Link href={`/products/${product.slug}`} className="block">
         {/* Its own hover group, so only the photo itself (not the colour circles or text) swaps to the model. */}
-        {/* Named so the photo morphs into the product page's main photo on navigation. */}
-        <ViewTransition name={`photo-${product.slug}`}>
         <div className="group/photo relative aspect-[3/4] overflow-hidden rounded-2xl bg-secondary outline-1 -outline-offset-1 outline-black/10">
           {/* Every colour's photo is stacked so switching colours crossfades instead of popping. */}
           {colors.map((c, n) => c.images[0] && (
@@ -34,7 +32,6 @@ export function ProductCard({ colors }: { colors: Product[] }) {
             </span>
           )}
         </div>
-        </ViewTransition>
       </Link>
       {/* Shown even for one colour so every card lines up. */}
       {(
