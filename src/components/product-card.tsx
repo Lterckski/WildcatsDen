@@ -16,13 +16,14 @@ export function ProductCard({ colors }: { colors: Product[] }) {
   return (
     <div className="group reveal">
       <Link href={`/products/${product.slug}`} className="block">
-        <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-secondary outline-1 -outline-offset-1 outline-black/10">
+        {/* Its own hover group, so only the photo itself (not the colour circles or text) swaps to the model. */}
+        <div className="group/photo relative aspect-[3/4] overflow-hidden rounded-2xl bg-secondary outline-1 -outline-offset-1 outline-black/10">
           {product.images[0] && (
-            <Image key={product.images[0]} src={product.images[0]} alt={`${product.name}, ${product.color}`} fill sizes="(min-width: 1024px) 25vw, 50vw" className="animate-in fade-in object-cover transition-[scale] duration-700 ease-out group-hover:scale-[1.04]" />
+            <Image key={product.images[0]} src={product.images[0]} alt={`${product.name}, ${product.color}`} fill sizes="(min-width: 1024px) 25vw, 50vw" className="animate-in fade-in object-cover transition-[scale] duration-700 ease-out group-hover/photo:scale-[1.04]" />
           )}
           {/* Model photo on hover; touch screens keep the product photo. */}
           {product.images[1] && (
-            <Image src={product.images[1]} style={{ objectPosition: focus(product.images[1]) }} alt="" fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover opacity-0 transition-[opacity,scale] duration-700 ease-out group-hover:scale-[1.04] group-hover:opacity-100 [@media(hover:none)]:hidden" />
+            <Image src={product.images[1]} style={{ objectPosition: focus(product.images[1]) }} alt="" fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover opacity-0 transition-[opacity,scale] duration-700 ease-out group-hover/photo:scale-[1.04] group-hover/photo:opacity-100 [@media(hover:none)]:hidden" />
           )}
           {(soldOut || low) && (
             <span className={`absolute top-3 left-3 rounded-full px-3 py-1 text-[11px] font-bold tracking-wide ${soldOut ? "bg-white text-foreground" : "bg-gold text-maroon-deep"}`}>
