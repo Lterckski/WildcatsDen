@@ -16,7 +16,8 @@ export default async function Home() {
   if (!supabaseReady) return <SetupNeeded />;
   const products = await getProducts();
   const categories = [...new Set(products.map((p) => p.category))];
-  const cover = (c: string) => products.find((p) => p.category === c)?.images[0];
+  // Category tiles use a photo from the shoot (images[1]); images[0] is the flat mockup on white.
+  const cover = (c: string) => products.filter((p) => p.category === c).map((p) => p.images[1] ?? p.images[0])[0];
 
   return (
     <>
