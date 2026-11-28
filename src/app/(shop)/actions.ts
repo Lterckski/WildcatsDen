@@ -30,6 +30,8 @@ export async function placeOrder(_: CheckoutState, form: FormData): Promise<Chec
   if (!["yes", "no"].includes(values.cit_student)) return fail("Please tell us if you are a current CIT-U student.");
   if (values.student_id.length > 30) return fail("That student ID looks too long.");
   if (!["gcash", "cash"].includes(values.payment)) return fail("Please choose how you'll pay.");
+  // Data Privacy Act: no order without the shopper's consent.
+  if (form.get("consent") !== "on") return fail("Please agree to the Terms and Privacy Policy to place your order.");
 
   let items: { variant_id: string; qty: number }[];
   try {

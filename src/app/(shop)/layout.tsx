@@ -43,6 +43,11 @@ export default function ShopLayout({ children }: LayoutProps<"/">) {
               </a>
             </div>
           </div>
+          <nav aria-label="Legal" className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-xs text-white/60">
+            <Link href="/terms" className="hover:text-gold">Terms of Service</Link>
+            <Link href="/privacy" className="hover:text-gold">Privacy Policy</Link>
+            <Link href="/returns" className="hover:text-gold">Pickup, Returns &amp; Refunds</Link>
+          </nav>
           <p className="mt-16 font-display text-[18vw] leading-none tracking-tight text-gold/15 select-none md:text-[12rem]" aria-hidden>WILDCATS</p>
         </div>
       </footer>

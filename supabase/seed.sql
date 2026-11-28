@@ -1,10 +1,10 @@
--- Starter catalog: the flat design mockup comes first, then photos from the shoot, then the print artwork.
+-- Starter catalog: the flat design mockup comes first, then photos from the shoot.
 -- Prices are real (Nov 2026); stock of 10 per size is a placeholder.
 with p as (
   insert into public.products (slug, name, design, color, swatch, category, description, images) values
   ('all-hail-wildcats-tee-black', 'All Hail Wildcats Tee', 'all-hail', 'Black', array['#141414', '#F2B705'], 'Tees',
    'Black cotton tee with the gold-and-red "All Hail Wildcats" print and the CIT-U seal.',
-   array['/products/all-hail-black-flat.webp', '/products/all-hail-black-2.webp', '/products/all-hail-black-1.webp', '/products/all-hail-print.webp']),
+   array['/products/all-hail-black-flat.webp', '/products/all-hail-black-2.webp', '/products/all-hail-black-1.webp']),
   ('cit-university-tee-maroon', 'CIT University Tee', 'cit-university', 'Maroon & Gold', array['#4A1219', '#F2B705'], 'Tees',
    'Maroon cotton tee with the gold "Cebu Institute of Technology University, est. 1946" print and seal.',
    array['/products/university-maroon-gold-flat.webp', '/products/university-maroon-2.webp']),
@@ -13,10 +13,10 @@ with p as (
    array['/products/university-maroon-white-flat.webp', '/products/university-maroon-1.webp']),
   ('cit-university-tee-white', 'CIT University Tee', 'cit-university', 'White', array['#F2F2F2', '#B3202C'], 'Tees',
    'White cotton tee with the maroon "Cebu Institute of Technology University, est. 1946" print and seal.',
-   array['/products/university-white-flat.webp', '/products/university-white-1.webp', '/products/university-white-2.webp', '/products/university-print.webp']),
+   array['/products/university-white-flat.webp', '/products/university-white-1.webp', '/products/university-white-2.webp']),
   ('wildcats-1946-tee-white', 'Wildcats 1946 Tee', 'wildcats-1946', 'White', array['#F2F2F2', '#B3202C'], 'Tees',
    'White cotton tee with the varsity "Wildcats 1946" print and seal.',
-   array['/products/wildcats-1946-white-flat.webp', '/products/wildcats-1946-white-2.webp', '/products/wildcats-1946-white-1.webp', '/products/wildcats-1946-print.webp']),
+   array['/products/wildcats-1946-white-flat.webp', '/products/wildcats-1946-white-2.webp', '/products/wildcats-1946-white-1.webp']),
   ('wildcats-1946-tee-maroon-gold', 'Wildcats 1946 Tee', 'wildcats-1946', 'Maroon & Gold', array['#4A1219', '#F2B705'], 'Tees',
    'Maroon cotton tee with the gold varsity "Wildcats 1946" print and seal.',
    array['/products/wildcats-1946-maroon-gold-flat.webp']),

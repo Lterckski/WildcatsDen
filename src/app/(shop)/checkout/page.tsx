@@ -144,6 +144,15 @@ export default function CheckoutPage() {
           ))}
         </ul>
         <div className="mt-4 flex justify-between border-t pt-4 text-lg font-bold"><span>Total</span><span>{peso(total)}</span></div>
+        <label className="mt-5 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
+          <input type="checkbox" name="consent" required className="mt-0.5 size-4 shrink-0 accent-maroon" />
+          <span>
+            I agree to the <Link href="/terms" target="_blank" className="font-semibold text-maroon underline">Terms</Link> and{" "}
+            <Link href="/returns" target="_blank" className="font-semibold text-maroon underline">Pickup &amp; Returns policy</Link>, and consent to
+            Wildcats Den processing my details as described in the{" "}
+            <Link href="/privacy" target="_blank" className="font-semibold text-maroon underline">Privacy Policy</Link>.
+          </span>
+        </label>
         {state.error && <p key={state.error} role="alert" className="mt-4 animate-in fade-in slide-in-from-top-1 text-sm font-medium text-destructive">{state.error}</p>}
         <Button type="submit" disabled={pending} className="mt-6 h-12 w-full rounded-full font-bold tracking-wide hover:shadow-md">
           {pending ? "PLACING ORDER…" : "PLACE ORDER"}
