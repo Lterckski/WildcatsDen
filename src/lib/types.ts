@@ -6,6 +6,9 @@ export type Product = {
   name: string;
   description: string;
   category: string;
+  design: string;
+  color: string;
+  swatch: string[];
   images: string[];
   active: boolean;
   variants: Variant[];

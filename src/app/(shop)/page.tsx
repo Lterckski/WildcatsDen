@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ProductCard } from "@/components/product-card";
 import { SetupNeeded } from "@/components/setup-needed";
 import { getProducts } from "@/lib/catalog";
+import { byDesign } from "@/lib/format";
 import { supabaseReady } from "@/lib/supabase/server";
 
 const LOOKBOOK = [
@@ -82,10 +83,10 @@ export default async function Home() {
           <section key={c} id={c.toLowerCase()} className="scroll-mt-20 pt-16">
             <div className="reveal mb-8 flex items-end justify-between gap-4">
               <h2 className="font-display text-5xl tracking-tight text-maroon md:text-6xl">{c.toUpperCase()}</h2>
-              <p className="pb-2 text-sm text-muted-foreground">{products.filter((p) => p.category === c).length} styles</p>
+              <p className="pb-2 text-sm text-muted-foreground">{byDesign(products.filter((p) => p.category === c)).length} designs</p>
             </div>
             <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
-              {products.filter((p) => p.category === c).map((p) => <ProductCard key={p.id} product={p} />)}
+              {byDesign(products.filter((p) => p.category === c)).map((colors) => <ProductCard key={colors[0].id} colors={colors} />)}
             </div>
           </section>
         ))}

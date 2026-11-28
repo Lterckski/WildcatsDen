@@ -41,6 +41,25 @@ export function ProductForm({ product, saved }: { product: Product | null; saved
           <Input id="category" name="category" list="categories" required defaultValue={product?.category ?? "Tees"} className="h-10" />
           <datalist id="categories"><option value="Tees" /><option value="Bags" /><option value="Accessories" /></datalist>
         </div>
+        <div className="space-y-2">
+          <Label htmlFor="design">Design group</Label>
+          <Input id="design" name="design" placeholder="e.g. cit-university" defaultValue={product?.design} className="h-10" />
+          <p className="text-xs text-muted-foreground">Colours of the same design share this; the store shows them as one card.</p>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="color">Colour name</Label>
+          <Input id="color" name="color" placeholder="e.g. Maroon & Gold" defaultValue={product?.color} className="h-10" />
+        </div>
+        <div className="flex items-center gap-6 sm:col-span-2">
+          <label className="flex items-center gap-2 text-sm">
+            <input type="color" name="swatch_garment" defaultValue={product?.swatch[0] ?? "#4a1219"} className="size-9 cursor-pointer rounded-full" />
+            Shirt colour
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="color" name="swatch_print" defaultValue={product?.swatch[1] ?? "#f2b705"} className="size-9 cursor-pointer rounded-full" />
+            Print colour
+          </label>
+        </div>
         <div className="space-y-2 sm:col-span-2">
           <Label htmlFor="slug">Link name</Label>
           <Input id="slug" name="slug" placeholder="made from the name if left empty" defaultValue={product?.slug} className="h-10" />

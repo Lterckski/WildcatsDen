@@ -6,10 +6,11 @@ import { useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/components/cart";
-import { peso, PICKUP, priceRange } from "@/lib/format";
+import { fullName, peso, PICKUP, priceRange } from "@/lib/format";
+import { Swatch } from "@/components/swatch";
 import type { Product } from "@/lib/types";
 
-export function ProductView({ product }: { product: Product }) {
+export function ProductView({ product, colors }: { product: Product; colors: Product[] }) {
   const cart = useCart();
   const [image, setImage] = useState(0);
   const [variantId, setVariantId] = useState(product.variants.find((v) => v.stock > 0)?.id ?? "");
@@ -25,7 +26,7 @@ export function ProductView({ product }: { product: Product }) {
     cart.add({
       variantId: variant.id,
       slug: product.slug,
-      name: product.name,
+      name: fullName(product),
       size: variant.size,
       price: variant.price,
       image: product.images[0] ?? "",
@@ -57,7 +58,7 @@ export function ProductView({ product }: { product: Product }) {
         )}
         <div className="relative aspect-[3/4] flex-1 overflow-hidden rounded-3xl bg-secondary outline-1 -outline-offset-1 outline-black/10">
           {product.images[image] && (
-            <Image key={image} src={product.images[image]} alt={product.name} fill priority sizes="(min-width: 768px) 60vw, 100vw" className="animate-in fade-in object-cover duration-500" />
+            <Image key={image} src={product.images[image]} alt={fullName(product)} fill priority sizes="(min-width: 768px) 60vw, 100vw" className="animate-in fade-in object-cover duration-500" />
           )}
         </div>
       </div>
@@ -67,6 +68,28 @@ export function ProductView({ product }: { product: Product }) {
         <h1 className="mt-4 font-display text-5xl leading-none tracking-tight text-maroon-deep">{product.name}</h1>
         <p key={variant?.price} className="mt-4 animate-in fade-in text-3xl font-extrabold text-maroon">{variant ? peso(variant.price) : priceRange(product.variants)}</p>
         {product.description && <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{product.description}</p>}
+
+        {colors.length > 1 && (
+          <div className="mt-8">
+            <p className="mb-3 text-sm font-bold">Colour: {product.color}</p>
+            <div className="flex flex-wrap gap-2">
+              {colors.map((c) => (
+                <Link
+                  key={c.id}
+                  href={`/products/${c.slug}`}
+                  scroll={false}
+                  replace
+                  aria-label={c.color}
+                  aria-current={c.id === product.id ? "true" : undefined}
+                  title={c.color}
+                  className="flex size-11 items-center justify-center rounded-full"
+                >
+                  <Swatch colors={c.swatch} selected={c.id === product.id} size="size-8" />
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
 
         <fieldset className="mt-8">
           <legend className="mb-3 text-sm font-bold">
