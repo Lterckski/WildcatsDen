@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/components/cart";
-import { fullName, peso, PICKUP, priceRange } from "@/lib/format";
+import { focus, fullName, peso, PICKUP, priceRange } from "@/lib/format";
 import { Swatch } from "@/components/swatch";
 import type { Product } from "@/lib/types";
 
@@ -51,14 +51,14 @@ export function ProductView({ product, colors }: { product: Product; colors: Pro
                 aria-label={`Photo ${i + 1}`}
                 className={`relative aspect-[3/4] w-16 overflow-hidden rounded-lg bg-secondary ${i === image ? "ring-2 ring-maroon" : "opacity-60 hover:opacity-100"}`}
               >
-                <Image src={src} alt="" fill sizes="64px" className="object-cover" />
+                <Image src={src} style={{ objectPosition: focus(src) }} alt="" fill sizes="64px" className="object-cover" />
               </button>
             ))}
           </div>
         )}
         <div className="relative aspect-[3/4] flex-1 overflow-hidden rounded-3xl bg-secondary outline-1 -outline-offset-1 outline-black/10">
           {product.images[image] && (
-            <Image key={image} src={product.images[image]} alt={fullName(product)} fill priority sizes="(min-width: 768px) 60vw, 100vw" className="animate-in fade-in object-cover duration-500" />
+            <Image key={image} src={product.images[image]} style={{ objectPosition: focus(product.images[image]) }} alt={fullName(product)} fill priority sizes="(min-width: 768px) 60vw, 100vw" className="animate-in fade-in object-cover duration-500" />
           )}
         </div>
       </div>

@@ -29,7 +29,7 @@ with p as (
    array['/products/corduroy-tote-maroon-flat.webp', '/products/corduroy-tote-1.webp', '/products/corduroy-tote-2.webp']),
   ('wildcats-corduroy-tote-cream', 'Wildcats Corduroy Tote', 'corduroy-tote', 'Cream', array['#EFE6D2', '#7B2232'], 'Bags',
    'Cream corduroy tote with front pockets and embroidered Wildcats script in maroon.',
-   array['/products/corduroy-tote-cream-flat.webp', '/products/all-hail-black-3.webp'])
+   array['/products/corduroy-tote-cream.webp', '/products/all-hail-black-3.webp'])
   returning id, category
 )
 insert into public.variants (product_id, size, price, stock, sort)

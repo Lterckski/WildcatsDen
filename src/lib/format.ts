@@ -33,5 +33,10 @@ export const byDesign = <T extends { slug: string; design: string }>(products: T
 /** Product name with its colour, for the bag and orders. */
 export const fullName = (p: { name: string; color: string }) => (p.color ? `${p.name} — ${p.color}` : p.name);
 
+// shortcut: focal points for wide shoot photos shown in tall frames; move to a products column if staff need to set them.
+const FOCUS: Record<string, string> = { "/products/university-maroon-1.webp": "72% 50%" };
+/** CSS object-position that keeps the model in frame. */
+export const focus = (src: string) => FOCUS[src] ?? "50% 50%";
+
 /** Sizes in shelf order (XS, S, M…). */
 export const sortVariants = <T extends { sort: number }>(v: T[]) => [...v].sort((a, b) => a.sort - b.sort);
