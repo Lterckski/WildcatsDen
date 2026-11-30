@@ -20,5 +20,23 @@ export const priceRange = (variants: { price: number }[]) => {
   return lo === hi ? peso(lo) : `${peso(lo)}–${peso(hi)}`;
 };
 
+/** Colourways of one design, in catalog order: one entry per design, holding all its colours. */
+export const byDesign = <T extends { slug: string; design: string }>(products: T[]) => {
+  const groups = new Map<string, T[]>();
+  for (const p of products) {
+    const key = p.design || p.slug;
+    groups.set(key, [...(groups.get(key) ?? []), p]);
+  }
+  return [...groups.values()];
+};
+
+/** Product name with its colour, for the bag and orders. */
+export const fullName = (p: { name: string; color: string }) => (p.color ? `${p.name} — ${p.color}` : p.name);
+
+// shortcut: focal points for wide shoot photos shown in tall frames; move to a products column if staff need to set them.
+const FOCUS: Record<string, string> = { "/products/university-maroon-1.webp": "72% 50%" };
+/** CSS object-position that keeps the model in frame. */
+export const focus = (src: string) => FOCUS[src] ?? "50% 50%";
+
 /** Sizes in shelf order (XS, S, M…). */
 export const sortVariants = <T extends { sort: number }>(v: T[]) => [...v].sort((a, b) => a.sort - b.sort);

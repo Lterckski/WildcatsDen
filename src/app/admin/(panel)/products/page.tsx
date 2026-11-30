@@ -38,7 +38,7 @@ export default async function ProductsPage() {
                   </TableCell>
                   <TableCell>
                     <Link href={`/admin/products/${p.id}`} className="font-semibold text-maroon underline-offset-4 hover:underline">{p.name}</Link>
-                    <p className="text-xs text-muted-foreground">{p.category}{p.active ? "" : " · Hidden"}</p>
+                    <p className="text-xs text-muted-foreground">{p.color ? `${p.color} · ` : ""}{p.category}{p.active ? "" : " · Hidden"}</p>
                   </TableCell>
                   <TableCell>{priceRange(p.variants)}</TableCell>
                   <TableCell>

@@ -14,6 +14,11 @@ export async function getProducts(): Promise<Product[]> {
   return (data as Product[]).map((p) => ({ ...p, variants: sortVariants(p.variants) }));
 }
 
+/** The other colourways of a design, in catalog order. */
+export async function getColors(design: string): Promise<Product[]> {
+  return (await getProducts()).filter((p) => p.design === design);
+}
+
 export async function getProduct(slug: string): Promise<Product | null> {
   const supabase = await db();
   const { data } = await supabase.from("products").select("*, variants(*)").eq("slug", slug).eq("active", true).maybeSingle();

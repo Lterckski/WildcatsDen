@@ -16,6 +16,10 @@ create table public.products (
   name text not null,
   description text not null default '',
   category text not null default 'Tees',
+  -- Colourways of one design share `design`; the store shows one card per design with a colour circle each.
+  design text not null default '',
+  color text not null default '',
+  swatch text[] not null default '{}', -- [garment colour, print colour] as hex
   images text[] not null default '{}',
   active boolean not null default true,
   created_at timestamptz not null default now()
@@ -118,7 +122,7 @@ begin
   for it in select * from jsonb_array_elements(p_items) loop
     q := (it->>'qty')::integer;
     if q is null or q < 1 or q > 20 then raise exception 'Invalid quantity'; end if;
-    select va.id, va.size, va.stock, va.price, p.name into v
+    select va.id, va.size, va.stock, va.price, p.name || case when p.color <> '' then ' — ' || p.color else '' end as name into v
       from variants va join products p on p.id = va.product_id
       where va.id = (it->>'variant_id')::uuid and p.active
       for update of va;

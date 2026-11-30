@@ -9,6 +9,7 @@ begin
   o := place_order('Ana', 'ana@example.com', '09171234567', true, '', 'cash', '', jsonb_build_array(jsonb_build_object('variant_id', v, 'qty', 2)));
   assert o.total = 2 * (select price from variants where id = v), 'total is the size''s price x qty';
   assert (select stock from variants where id = v) = stock0 - 2, 'placing takes stock';
+  assert (select product_name from order_items where order_id = o.id) = (select p.name || ' — ' || p.color from products p join variants va on va.product_id = p.id where va.id = v), 'order item names include the colour';
 
   ok := false;
   begin

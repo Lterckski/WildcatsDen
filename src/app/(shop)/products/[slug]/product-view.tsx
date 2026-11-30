@@ -6,10 +6,11 @@ import { useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/components/cart";
-import { peso, PICKUP, priceRange } from "@/lib/format";
+import { focus, fullName, peso, PICKUP, priceRange } from "@/lib/format";
+import { Swatch } from "@/components/swatch";
 import type { Product } from "@/lib/types";
 
-export function ProductView({ product }: { product: Product }) {
+export function ProductView({ product, colors }: { product: Product; colors: Product[] }) {
   const cart = useCart();
   const [image, setImage] = useState(0);
   const [variantId, setVariantId] = useState(product.variants.find((v) => v.stock > 0)?.id ?? "");
@@ -25,7 +26,7 @@ export function ProductView({ product }: { product: Product }) {
     cart.add({
       variantId: variant.id,
       slug: product.slug,
-      name: product.name,
+      name: fullName(product),
       size: variant.size,
       price: variant.price,
       image: product.images[0] ?? "",
@@ -48,25 +49,48 @@ export function ProductView({ product }: { product: Product }) {
                 key={src}
                 onClick={() => setImage(i)}
                 aria-label={`Photo ${i + 1}`}
-                className={`relative aspect-[3/4] w-16 overflow-hidden bg-secondary ${i === image ? "ring-2 ring-maroon" : "opacity-60 hover:opacity-100"}`}
+                className={`relative aspect-[3/4] w-16 overflow-hidden rounded-lg bg-secondary ${i === image ? "ring-2 ring-maroon" : "opacity-60 hover:opacity-100"}`}
               >
-                <Image src={src} alt="" fill sizes="64px" className="object-cover" />
+                <Image src={src} style={{ objectPosition: focus(src) }} alt="" fill sizes="64px" className="object-cover" />
               </button>
             ))}
           </div>
         )}
-        <div className="relative aspect-[3/4] flex-1 overflow-hidden bg-secondary outline-1 -outline-offset-1 outline-black/10">
-          {product.images[image] && (
-            <Image key={image} src={product.images[image]} alt={product.name} fill priority sizes="(min-width: 768px) 60vw, 100vw" className="animate-in fade-in object-cover duration-500" />
-          )}
+        <div className="relative aspect-[3/4] flex-1 overflow-hidden rounded-3xl bg-secondary outline-1 -outline-offset-1 outline-black/10">
+          {/* All photos stacked; picking a thumbnail crossfades to it. */}
+          {product.images.map((src, n) => (
+            <Image key={src} src={src} style={{ objectPosition: focus(src) }} alt={n === image ? fullName(product) : ""} fill priority={n === 0} sizes="(min-width: 768px) 60vw, 100vw" className={`object-cover transition-opacity duration-450 ease-out ${n === image ? "opacity-100" : "opacity-0"}`} />
+          ))}
         </div>
       </div>
 
       <div className="md:sticky md:top-24 md:self-start">
-        <p className="text-xs font-semibold tracking-[0.2em] text-maroon uppercase">{product.category}</p>
-        <h1 className="mt-2 text-3xl font-extrabold tracking-tight">{product.name}</h1>
-        <p key={variant?.price} className="mt-3 animate-in fade-in text-2xl font-bold">{variant ? peso(variant.price) : priceRange(product.variants)}</p>
+        <p className="inline-block rounded-full bg-maroon px-3 py-1 text-[11px] font-bold tracking-[0.2em] text-gold uppercase">{product.category}</p>
+        <h1 className="mt-4 font-display text-5xl leading-none tracking-tight text-maroon-deep">{product.name}</h1>
+        <p key={variant?.price} className="mt-4 animate-in fade-in text-3xl font-extrabold text-maroon">{variant ? peso(variant.price) : priceRange(product.variants)}</p>
         {product.description && <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{product.description}</p>}
+
+        {colors.length > 1 && (
+          <div className="mt-8">
+            <p className="mb-3 text-sm font-bold">Colour: {product.color}</p>
+            <div className="flex flex-wrap gap-2">
+              {colors.map((c) => (
+                <Link
+                  key={c.id}
+                  href={`/products/${c.slug}`}
+                  scroll={false}
+                  replace
+                  aria-label={c.color}
+                  aria-current={c.id === product.id ? "true" : undefined}
+                  title={c.color}
+                  className="flex size-11 items-center justify-center rounded-full"
+                >
+                  <Swatch colors={c.swatch} selected={c.id === product.id} size="size-8" />
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
 
         <fieldset className="mt-8">
           <legend className="mb-3 text-sm font-bold">
@@ -82,7 +106,7 @@ export function ProductView({ product }: { product: Product }) {
                   setAdded(false);
                 }}
                 aria-pressed={v.id === variantId}
-                className={`h-11 min-w-14 border px-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:text-muted-foreground disabled:line-through ${
+                className={`h-11 min-w-14 rounded-full border px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:text-muted-foreground disabled:line-through ${
                   v.id === variantId ? "border-maroon bg-maroon text-white" : "border-border hover:-translate-y-0.5 hover:border-foreground"
                 }`}
               >
@@ -93,7 +117,7 @@ export function ProductView({ product }: { product: Product }) {
           {variant && variant.stock <= 5 && <p key={variant.id} className="mt-3 animate-in fade-in slide-in-from-top-1 text-sm font-medium text-maroon">Only {variant.stock} left</p>}
         </fieldset>
 
-        <Button onClick={add} disabled={!canAdd} className="mt-8 h-12 w-full text-sm font-bold tracking-wide hover:shadow-md">
+        <Button onClick={add} disabled={!canAdd} className="mt-8 h-14 w-full rounded-full text-sm font-bold tracking-wide hover:shadow-lg">
           {justAdded ? (
             <span key="added" className="flex items-center gap-2"><Check className="pop size-4" /> ADDED</span>
           ) : !variant ? "SOLD OUT" : canAdd ? "ADD TO BAG" : "ALL IN YOUR BAG"}
@@ -103,7 +127,7 @@ export function ProductView({ product }: { product: Product }) {
             Added to your bag. <Link href="/bag" className="link-underline font-semibold text-maroon">View bag</Link>
           </p>
         )}
-        <div className="mt-8 border-t pt-6 text-sm text-muted-foreground">
+        <div className="mt-8 rounded-2xl bg-secondary p-5 text-sm text-muted-foreground">
           <p><b className="text-foreground">Pickup only</b> at the {PICKUP}.</p>
           <p className="mt-2">Pay with GCash when you order, or in cash at pickup.</p>
         </div>
