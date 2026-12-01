@@ -110,24 +110,31 @@ export function BagLink() {
                 <ul className="min-h-0 flex-1 divide-y overflow-y-auto overscroll-contain px-6">
                   {items.map((i) => (
                     <li key={i.variantId} className="flex gap-4 py-4">
-                      <div className="relative aspect-[3/4] w-20 shrink-0 overflow-hidden bg-secondary outline-1 -outline-offset-1 outline-black/10">
+                      <div className="relative aspect-[3/4] w-20 shrink-0 overflow-hidden rounded-xl bg-secondary outline-1 -outline-offset-1 outline-black/10">
                         {i.image && <Image src={i.image} alt={i.name} fill sizes="80px" className="object-cover" />}
                       </div>
                       <div className="flex flex-1 flex-col text-sm">
                         <div className="flex justify-between gap-2">
                           <div>
                             <p className="font-semibold">{i.name}</p>
-                            <p className="text-muted-foreground">Size: {i.size}</p>
+                            <div className="mt-0.5 flex items-center gap-1.5">
+                              <p className="text-muted-foreground">Size: {i.size}</p>
+                              {i.preorder && (
+                                <span className="rounded-full bg-gold/40 px-2 py-0.5 text-[10px] font-bold text-maroon-deep">
+                                  Pre-order
+                                </span>
+                              )}
+                            </div>
                           </div>
                           <button type="button" onClick={() => setQty(i.variantId, 0)} aria-label={`Remove ${i.name}`} className="self-start p-1 hover:text-maroon">
                             <X className="size-4" />
                           </button>
                         </div>
                         <div className="mt-auto flex items-center justify-between">
-                          <div className="flex items-center border">
+                          <div className="flex items-center overflow-hidden rounded-xl border">
                             <button type="button" onClick={() => setQty(i.variantId, i.qty - 1)} className="p-2 hover:bg-secondary" aria-label="One less"><Minus className="size-3" /></button>
                             <span key={i.qty} className="w-7 animate-in fade-in text-center">{i.qty}</span>
-                            <button type="button" onClick={() => setQty(i.variantId, i.qty + 1)} disabled={i.qty >= i.stock} className="p-2 hover:bg-secondary disabled:opacity-30" aria-label="One more"><Plus className="size-3" /></button>
+                            <button type="button" onClick={() => setQty(i.variantId, i.qty + 1)} disabled={i.qty >= (i.preorder ? 10 : i.stock)} className="p-2 hover:bg-secondary disabled:opacity-30" aria-label="One more"><Plus className="size-3" /></button>
                           </div>
                           <p className="font-bold">{peso(i.price * i.qty)}</p>
                         </div>

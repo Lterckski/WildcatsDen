@@ -11,6 +11,7 @@ export type CartItem = {
   image: string;
   qty: number;
   stock: number;
+  preorder?: boolean;
 };
 
 type Cart = {
@@ -24,6 +25,7 @@ type Cart = {
 
 const CartContext = createContext<Cart | null>(null);
 const KEY = "wildcats-den-bag";
+const MAX_PREORDER_QTY = 10;
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
@@ -42,17 +44,26 @@ export function CartProvider({ children }: { children: ReactNode }) {
     } catch {}
   };
 
+  const maxFor = (item: Pick<CartItem, "stock" | "preorder">) =>
+    item.preorder ? MAX_PREORDER_QTY : Math.max(0, item.stock);
+
   const setQty = (variantId: string, qty: number) =>
     save(
       items
-        .map((i) => (i.variantId === variantId ? { ...i, qty: Math.min(qty, i.stock) } : i))
+        .map((i) => (i.variantId === variantId ? { ...i, qty: Math.min(qty, maxFor(i)) } : i))
         .filter((i) => i.qty > 0),
     );
 
   const add = (item: CartItem) => {
     const existing = items.find((i) => i.variantId === item.variantId);
-    if (existing) setQty(item.variantId, existing.qty + item.qty);
-    else save([...items, { ...item, qty: Math.min(item.qty, item.stock) }]);
+    if (existing) {
+      const updated = { ...existing, stock: item.stock, preorder: item.preorder };
+      const nextQty = Math.min(existing.qty + item.qty, maxFor(updated));
+      save(items.map((i) => (i.variantId === item.variantId ? { ...updated, qty: nextQty } : i)));
+    } else {
+      const nextQty = Math.min(item.qty, maxFor(item));
+      if (nextQty > 0) save([...items, { ...item, qty: nextQty }]);
+    }
   };
 
   return (

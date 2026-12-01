@@ -26,14 +26,14 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
     <div className="rise mx-auto max-w-2xl px-4 py-12">
       {placed && <ClearBag />}
       {placed && (
-        <div className="mb-8 animate-in fade-in zoom-in-95 bg-maroon p-6 text-white duration-500">
+        <div className="mb-8 animate-in fade-in zoom-in-95 rounded-2xl bg-maroon p-6 text-white duration-500">
           <p className="text-sm font-semibold tracking-[0.2em] text-gold">THANK YOU</p>
           <p className="mt-1 text-xl font-bold">Your order is in. We sent the details to {o.email}.</p>
         </div>
       )}
       <p className="text-sm text-muted-foreground">Order code</p>
       <h1 className="text-4xl font-extrabold tracking-[0.15em]">{o.code}</h1>
-      <p className="mt-2 inline-block bg-gold px-3 py-1 text-sm font-bold text-maroon-deep">{statusLabel[o.status]}</p>
+      <p className="mt-2 inline-block rounded-full bg-gold px-3.5 py-1 text-sm font-bold text-maroon-deep">{statusLabel[o.status]}</p>
 
       {o.status === "cancelled" ? (
         <p className="mt-6 text-sm">This order was cancelled{o.cancel_reason ? `: ${o.cancel_reason}` : ""}.</p>
@@ -52,14 +52,21 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
       <ul className="mt-10 divide-y border-y text-sm">
         {o.order_items.map((i) => (
           <li key={i.id} className="flex justify-between py-3">
-            <span>{i.product_name} ({i.size}) × {i.qty}</span>
+            <span>
+              {i.product_name} ({i.size}) × {i.qty}
+              {i.is_preorder && (
+                <span className="ml-2 rounded-full bg-gold/40 px-2 py-0.5 text-[11px] font-bold text-maroon-deep">
+                  Advance Pre-order
+                </span>
+              )}
+            </span>
             <span>{peso(i.price * i.qty)}</span>
           </li>
         ))}
         <li className="flex justify-between py-3 text-base font-bold"><span>Total</span><span>{peso(o.total)}</span></li>
       </ul>
 
-      <div className="mt-8 space-y-2 bg-secondary p-5 text-sm">
+      <div className="mt-8 space-y-2 rounded-2xl bg-secondary p-5 text-sm">
         <p><b>Pickup:</b> {PICKUP}</p>
         <p>
           <b>Payment:</b>{" "}
