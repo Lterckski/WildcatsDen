@@ -1,4 +1,5 @@
-// Remounts on every page change (not on #section jumps), so each new page fades in.
-export default function Template({ children }: { children: React.ReactNode }) {
-  return <div className="rise">{children}</div>;
+import type { ReactNode } from "react";
+
+export default function ShopTemplate({ children }: { children: ReactNode }) {
+  return <div className="page-enter">{children}</div>;
 }
