@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { SubmitButton } from "@/components/confirm-button";
 import { requireStaff } from "@/lib/auth";
 import { adminDb, db } from "@/lib/supabase/server";
-import { dateTime, peso, statusLabel } from "@/lib/format";
+import { autoCancelInfo, dateTime, peso, statusLabel } from "@/lib/format";
 import type { Order, OrderItem } from "@/lib/types";
 import { cancelOrder, markClaimed, markReady, verifyPayment } from "../../../actions";
 
@@ -17,79 +17,183 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
     ? (await adminDb().storage.from("receipts").createSignedUrl(o.receipt_path, 600)).data?.signedUrl
     : null;
   const open = o.status === "pending" || o.status === "ready";
+  const expiry = autoCancelInfo(o);
+  const hasPreorder = o.order_items.some((i) => i.is_preorder);
+
+  const steps =
+    o.payment_method === "gcash"
+      ? [
+          { label: "Placed & reserved", at: o.created_at },
+          { label: "Payment confirmed", at: o.paid_at },
+          { label: "Ready for pickup", at: o.ready_at },
+          { label: "Claimed & stock deducted", at: o.claimed_at },
+        ]
+      : [
+          { label: "Placed & reserved", at: o.created_at },
+          { label: "Ready for pickup", at: o.ready_at },
+          { label: "Paid, claimed & deducted", at: o.claimed_at ?? o.paid_at },
+        ];
 
   return (
     <div className="max-w-4xl space-y-6">
-      <Link href="/admin" className="text-sm text-muted-foreground hover:underline">← Orders</Link>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-mono text-3xl font-extrabold tracking-widest">{o.code}</h1>
-          <p className="text-sm text-muted-foreground">Placed {dateTime(o.created_at)}</p>
-        </div>
-        <span className="bg-gold px-3 py-1 text-sm font-bold text-maroon-deep">{statusLabel[o.status]}</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <Link href="/admin" className="text-muted-foreground hover:text-foreground hover:underline">← Back to orders</Link>
+        <Link href={`/orders/${o.id}`} target="_blank" className="font-medium text-maroon underline-offset-4 hover:underline">
+          Customer order page ↗
+        </Link>
       </div>
 
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h1 className="font-mono text-3xl font-extrabold tracking-widest">{o.code}</h1>
+            {hasPreorder && (
+              <span className="rounded-full bg-gold/40 px-3 py-1 text-xs font-bold text-maroon-deep">
+                Advance Pre-order
+              </span>
+            )}
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">Placed {dateTime(o.created_at)}</p>
+        </div>
+        <span className="rounded-full bg-gold px-4 py-1.5 text-sm font-bold text-maroon-deep shadow-2xs">
+          {statusLabel[o.status]}
+        </span>
+      </div>
+
+      {/* Order Lifecycle Bento */}
+      <section className="rounded-2xl border border-black/[0.06] bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+        <h2 className="mb-4 text-sm font-bold">Order &amp; stock lifecycle</h2>
+        {o.status === "cancelled" ? (
+          <p className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+            Cancelled {o.cancelled_at && dateTime(o.cancelled_at)}
+            {o.cancel_reason ? ` · ${o.cancel_reason}` : ""} — reservation released back to available stock.
+          </p>
+        ) : (
+          <ol className={`grid gap-3 ${steps.length === 4 ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
+            {steps.map((s) => (
+              <li
+                key={s.label}
+                className={`rounded-xl border p-3.5 ${
+                  s.at
+                    ? "border-maroon/25 bg-maroon/[0.04]"
+                    : "border-black/[0.06] bg-secondary/40 text-muted-foreground"
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <span className={`size-2 rounded-full ${s.at ? "bg-maroon" : "bg-black/20"}`} />
+                  <p className="text-xs font-bold">{s.label}</p>
+                </div>
+                <p className="mt-1.5 text-xs text-muted-foreground">{s.at ? dateTime(s.at) : "Pending"}</p>
+              </li>
+            ))}
+          </ol>
+        )}
+
+        <div className="mt-4 space-y-1.5 border-t border-black/[0.06] pt-3.5 text-xs text-muted-foreground">
+          <p>
+            {open
+              ? hasPreorder
+                ? "Advance pre-order: tracked in pre-orders until stock arrives and is claimed at the SSG Office."
+                : "Stock is currently held in Reserved. Overall shelf quantity will deduct when staff release & mark this order claimed."
+              : o.status === "claimed"
+                ? "Released from Reserved and deducted from overall shelf stock upon pickup."
+                : "Reservation released — no stock was deducted."}
+          </p>
+          {open && (
+            <p className={expiry?.urgent ? "font-semibold text-destructive" : ""}>
+              {expiry
+                ? `Unpaid — auto-cancels ${dateTime(expiry.expiresAt)} (${expiry.label}) if unclaimed.`
+                : "Payment verified — protected from the 7-day auto-cancel."}
+            </p>
+          )}
+        </div>
+      </section>
+
       <div className="grid gap-6 md:grid-cols-2">
-        <section className="space-y-1 bg-white p-5 text-sm">
+        <section className="card-hover space-y-1.5 rounded-2xl border border-black/[0.06] bg-white p-6 text-sm shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
           <h2 className="mb-2 font-bold">Customer</h2>
-          <p>{o.name}</p>
+          <p className="font-medium">{o.name}</p>
           <p><a href={`mailto:${o.email}`} className="underline underline-offset-4">{o.email}</a></p>
           <p><a href={`tel:${o.phone}`} className="underline underline-offset-4">{o.phone}</a></p>
-          <p>{o.cit_student ? `CIT-U student${o.student_id ? ` · ID ${o.student_id}` : ""}` : "Not a current CIT-U student"}</p>
+          <p className="pt-1 text-muted-foreground">
+            {o.cit_student ? `CIT-U student${o.student_id ? ` · ID ${o.student_id}` : ""}` : "Not a current CIT-U student"}
+          </p>
         </section>
-        <section className="space-y-1 bg-white p-5 text-sm">
+        <section className="card-hover space-y-1.5 rounded-2xl border border-black/[0.06] bg-white p-6 text-sm shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
           <h2 className="mb-2 font-bold">Payment</h2>
-          <p>{o.payment_method === "gcash" ? "GCash" : "Cash on pickup"} · {peso(o.total)}</p>
+          <p className="font-medium">{o.payment_method === "gcash" ? "GCash" : "Cash on pickup"} · {peso(o.total)}</p>
           {o.gcash_ref && <p>Reference: <span className="font-mono font-semibold">{o.gcash_ref}</span></p>}
-          <p>{o.paid_at ? `Paid · ${dateTime(o.paid_at)}` : "Not paid yet"}</p>
+          <p className={o.paid_at ? "font-medium text-emerald-700" : "text-muted-foreground"}>
+            {o.paid_at ? `Paid · ${dateTime(o.paid_at)}` : "Not paid yet"}
+          </p>
           {receipt && (
-            <a href={receipt} target="_blank" rel="noreferrer" className="mt-2 block">
+            <a href={receipt} target="_blank" rel="noreferrer" className="mt-3 block overflow-hidden rounded-xl border border-black/[0.08]">
               {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed link */}
-              <img src={receipt} alt="GCash receipt" className="max-h-80 border object-contain" />
+              <img src={receipt} alt="GCash receipt" className="max-h-80 w-full bg-secondary/40 object-contain" />
             </a>
           )}
         </section>
       </div>
 
-      <section className="bg-white p-5 text-sm">
-        <h2 className="mb-2 font-bold">Items</h2>
-        <ul className="divide-y">
+      <section className="rounded-2xl border border-black/[0.06] bg-white p-6 text-sm shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+        <h2 className="mb-3 font-bold">Items</h2>
+        <ul className="divide-y divide-black/[0.06]">
           {o.order_items.map((i) => (
-            <li key={i.id} className="flex justify-between py-2">
-              <span>{i.product_name} · <b>{i.size}</b> × {i.qty}</span>
-              <span>{peso(i.price * i.qty)}</span>
+            <li key={i.id} className="flex items-center justify-between py-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">{i.product_name}</span>
+                <span className="rounded-lg bg-secondary px-2 py-0.5 font-mono text-xs font-bold">{i.size}</span>
+                <span className="text-muted-foreground">× {i.qty}</span>
+                {i.is_preorder && (
+                  <span className="rounded-full bg-gold/40 px-2 py-0.5 text-[11px] font-semibold text-maroon-deep">
+                    Pre-order
+                  </span>
+                )}
+              </div>
+              <span className="font-semibold">{peso(i.price * i.qty)}</span>
             </li>
           ))}
         </ul>
       </section>
 
-      {o.status === "cancelled" && <p className="text-sm">Cancelled {o.cancelled_at && dateTime(o.cancelled_at)}{o.cancel_reason ? ` · ${o.cancel_reason}` : ""}</p>}
-
       {open && (
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-3">
           {o.payment_method === "gcash" && !o.paid_at && (
-            <form action={verifyPayment}>
+            <form action={verifyPayment} className="w-full sm:w-auto">
               <input type="hidden" name="id" value={o.id} />
-              <SubmitButton confirm={`Confirm you received ${peso(o.total)} with reference ${o.gcash_ref}?`} className="h-10 px-4">Verify GCash payment</SubmitButton>
-            </form>
-          )}
-          {o.status === "pending" && (o.payment_method === "cash" || o.paid_at) && (
-            <form action={markReady}>
-              <input type="hidden" name="id" value={o.id} />
-              <SubmitButton className="h-10 px-4">Mark ready & email customer</SubmitButton>
-            </form>
-          )}
-          {o.status === "ready" && (
-            <form action={markClaimed}>
-              <input type="hidden" name="id" value={o.id} />
-              <SubmitButton confirm={o.paid_at ? "Mark as picked up?" : `Collected ${peso(o.total)} in cash?`} className="h-10 px-4">
-                {o.paid_at ? "Mark claimed" : "Cash received · mark claimed"}
+              <SubmitButton confirm={`Confirm you received ${peso(o.total)} with reference ${o.gcash_ref}?`} className="h-11 w-full rounded-xl px-5 font-semibold sm:w-auto">
+                Confirm GCash payment
               </SubmitButton>
             </form>
           )}
-          <form action={cancelOrder}>
+          {o.status === "pending" && (o.payment_method === "cash" || o.paid_at) && (
+            <form action={markReady} className="w-full sm:w-auto">
+              <input type="hidden" name="id" value={o.id} />
+              <SubmitButton className="h-11 w-full rounded-xl px-5 font-semibold sm:w-auto">
+                Mark ready &amp; email customer
+              </SubmitButton>
+            </form>
+          )}
+          {o.status === "ready" && (
+            <form action={markClaimed} className="w-full sm:w-auto">
+              <input type="hidden" name="id" value={o.id} />
+              <SubmitButton
+                confirm={
+                  o.paid_at
+                    ? "Release from reserved, deduct from overall stock, and mark claimed?"
+                    : `Collected ${peso(o.total)} in cash? This releases reserved stock and deducts from overall inventory.`
+                }
+                className="h-11 w-full rounded-xl px-5 font-semibold sm:w-auto"
+              >
+                {o.paid_at ? "Release reserved & mark claimed" : "Cash received · release & mark claimed"}
+              </SubmitButton>
+            </form>
+          )}
+          <form action={cancelOrder} className="w-full sm:w-auto">
             <input type="hidden" name="id" value={o.id} />
-            <SubmitButton variant="destructive" confirm="Cancel this order and return its stock?" className="h-10 px-4">Cancel order</SubmitButton>
+            <SubmitButton variant="destructive" confirm="Cancel this order and release its reserved stock?" className="h-11 w-full rounded-xl px-5 font-semibold sm:w-auto">
+              Cancel order
+            </SubmitButton>
           </form>
         </div>
       )}
