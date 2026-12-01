@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin, requireStaff } from "@/lib/auth";
+import { invalidateStaffCache, requireAdmin, requireStaff } from "@/lib/auth";
 import { sendReadyForPickup } from "@/lib/email";
 import { adminDb, db } from "@/lib/supabase/server";
 import type { Order } from "@/lib/types";
@@ -21,8 +21,20 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
 }
 
 export async function signOut() {
+  invalidateStaffCache();
   await (await db()).auth.signOut();
   redirect("/admin/login");
+}
+
+export async function changePassword(_: FormState, form: FormData): Promise<FormState> {
+  await requireStaff();
+  const password = text(form, "password");
+  const confirm = text(form, "confirm");
+  if (password.length < 8) return { error: "Your new password needs at least 8 characters." };
+  if (password !== confirm) return { error: "Passwords do not match." };
+  const { error } = await (await db()).auth.updateUser({ password });
+  if (error) return { error: error.message };
+  return { ok: "Password updated. Use your new password next time you sign in." };
 }
 
 // ---------- Orders ----------
@@ -56,17 +68,18 @@ export async function markReady(form: FormData) {
 
 export async function markClaimed(form: FormData) {
   await requireStaff();
-  const o = await getOrder(text(form, "id"));
-  if (o.status !== "ready") return;
-  const now = new Date().toISOString();
-  // Cash is collected at the counter, so claiming also records the payment.
-  await updateOrder(o.id, { status: "claimed", claimed_at: now, paid_at: o.paid_at ?? now });
+  const id = text(form, "id");
+  const { error } = await adminDb().rpc("claim_order", { p_order: id });
+  if (error) throw error;
+  revalidatePath("/", "layout");
+  revalidatePath("/admin", "layout");
 }
 
 export async function cancelOrder(form: FormData) {
   const me = await requireStaff();
   const { error } = await adminDb().rpc("cancel_order", { p_order: text(form, "id"), p_reason: `Cancelled by ${me.full_name || me.email}` });
   if (error) throw error;
+  revalidatePath("/", "layout");
   revalidatePath("/admin", "layout");
 }
 
@@ -145,6 +158,34 @@ export async function saveProduct(_: FormState, form: FormData): Promise<FormSta
   redirect(`/admin/products/${productId}?saved=1`);
 }
 
+export async function adjustStock(form: FormData) {
+  await requireStaff();
+  const variantId = text(form, "variant_id");
+  const delta = Number(text(form, "delta"));
+  if (!variantId || !Number.isInteger(delta) || delta === 0 || Math.abs(delta) > 500) return;
+  const { error } = await adminDb().rpc("adjust_stock", { p_variant: variantId, p_delta: delta });
+  if (error) throw error;
+  revalidatePath("/", "layout");
+  revalidatePath("/admin", "layout");
+}
+
+export async function deleteProduct(form: FormData) {
+  await requireStaff();
+  const id = text(form, "id");
+  const fromEdit = text(form, "redirect") === "1";
+  if (!id) return;
+  const supabase = await db();
+  const { data: prod } = await supabase.from("products").select("images").eq("id", id).maybeSingle();
+  const { error } = await supabase.from("products").delete().eq("id", id);
+  if (error) throw error;
+  const images = (prod?.images as string[] | undefined) ?? [];
+  const paths = images.filter((u) => u.includes(PUBLIC_PHOTOS)).map((u) => u.split(PUBLIC_PHOTOS)[1]);
+  if (paths.length) await supabase.storage.from("products").remove(paths);
+  revalidatePath("/", "layout");
+  revalidatePath("/admin", "layout");
+  if (fromEdit) redirect("/admin/products");
+}
+
 // ---------- Staff accounts (admin only) ----------
 
 export async function addStaff(_: FormState, form: FormData): Promise<FormState> {
@@ -163,7 +204,7 @@ export async function addStaff(_: FormState, form: FormData): Promise<FormState>
     return { error: pErr.message };
   }
   revalidatePath("/admin/staff");
-  return { ok: `Added ${email}. Share the password with them privately.` };
+  return { ok: `Added ${email}. Share the temporary password privately so they can set their own under My password.` };
 }
 
 export async function setRole(form: FormData) {
@@ -171,6 +212,7 @@ export async function setRole(form: FormData) {
   const id = text(form, "id");
   if (id === me.id) return; // an admin can't demote themselves and lock everyone out
   await adminDb().from("profiles").update({ role: text(form, "role") === "admin" ? "admin" : "staff" }).eq("id", id);
+  invalidateStaffCache(id);
   revalidatePath("/admin/staff");
 }
 
@@ -179,5 +221,6 @@ export async function removeStaff(form: FormData) {
   const id = text(form, "id");
   if (id === me.id) return;
   await adminDb().auth.admin.deleteUser(id);
+  invalidateStaffCache(id);
   revalidatePath("/admin/staff");
 }
