@@ -1,4 +1,13 @@
-export type Variant = { id: string; product_id: string; size: string; price: number; stock: number; sort: number };
+export type Variant = {
+  id: string;
+  product_id: string;
+  size: string;
+  price: number;
+  stock: number;
+  reserved?: number;
+  preordered?: number;
+  sort: number;
+};
 
 export type Product = {
   id: string;
@@ -6,9 +15,9 @@ export type Product = {
   name: string;
   description: string;
   category: string;
-  design: string;
-  color: string;
-  swatch: string[];
+  design?: string;
+  color?: string;
+  swatch?: string[];
   images: string[];
   active: boolean;
   variants: Variant[];
@@ -16,7 +25,14 @@ export type Product = {
 
 export type OrderStatus = "pending" | "ready" | "claimed" | "cancelled";
 
-export type OrderItem = { id: string; product_name: string; size: string; price: number; qty: number };
+export type OrderItem = {
+  id: string;
+  product_name: string;
+  size: string;
+  price: number;
+  qty: number;
+  is_preorder?: boolean;
+};
 
 export type Order = {
   id: string;

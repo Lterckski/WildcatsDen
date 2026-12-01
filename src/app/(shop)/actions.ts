@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { adminDb } from "@/lib/supabase/server";
 import { sendOrderPlaced } from "@/lib/email";
@@ -33,11 +34,11 @@ export async function placeOrder(_: CheckoutState, form: FormData): Promise<Chec
   // Data Privacy Act: no order without the shopper's consent.
   if (form.get("consent") !== "on") return fail("Please agree to the Terms and Privacy Policy to place your order.");
 
-  let items: { variant_id: string; qty: number }[];
+  let items: { variant_id: string; qty: number; preorder: boolean }[];
   try {
     items = JSON.parse(text("items"));
     if (!Array.isArray(items) || items.length === 0 || items.length > 30) throw 0;
-    items = items.map((i) => ({ variant_id: String(i.variant_id), qty: Number(i.qty) }));
+    items = items.map((i) => ({ variant_id: String(i.variant_id), qty: Number(i.qty), preorder: Boolean(i.preorder) }));
     if (items.some((i) => !UUID.test(i.variant_id) || !Number.isInteger(i.qty) || i.qty < 1)) throw 0;
   } catch {
     return fail("Your bag is empty or out of date. Please refresh and try again.");
@@ -80,5 +81,7 @@ export async function placeOrder(_: CheckoutState, form: FormData): Promise<Chec
   const { data: orderItems } = await supabase.from("order_items").select("*").eq("order_id", order.id);
   await sendOrderPlaced(order, (orderItems ?? []) as OrderItem[]);
 
+  revalidatePath("/", "layout");
+  revalidatePath("/admin", "layout");
   redirect(`/orders/${order.id}?placed=1`);
 }
