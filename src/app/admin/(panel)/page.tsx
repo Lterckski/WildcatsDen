@@ -1,14 +1,15 @@
 import Link from "next/link";
-import { AlertCircle, BookmarkCheck, CheckCircle2, Package, Wallet } from "lucide-react";
+import { AlertCircle, CheckCircle2, Package, Wallet } from "lucide-react";
 import { SubmitButton } from "@/components/confirm-button";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/supabase/server";
-import { autoCancelInfo, availableStock, dateTime, fullName, LOW_STOCK_THRESHOLD, manilaDay, peso, statusLabel } from "@/lib/format";
+import { autoCancelInfo, availableStock, dateTime, LOW_STOCK_THRESHOLD, manilaDay, peso, statusLabel } from "@/lib/format";
 import type { Order, OrderItem, Variant } from "@/lib/types";
 import { markClaimed, markReady } from "../actions";
+import { ReservedPreordersBento, type ReservedCategoryGroup } from "./reserved-preorders-bento";
 
 const TABS = {
   verify: "GCash to verify",
@@ -20,7 +21,9 @@ const TABS = {
 } as const;
 type Tab = keyof typeof TABS;
 
-type VariantWithProduct = Variant & { products: { name: string; color?: string; active: boolean } | null };
+type VariantWithProduct = Variant & {
+  products: { name: string; design?: string; color?: string; swatch?: string[]; category: string; active: boolean } | null;
+};
 
 function OrderQuickAction({ o, compact = false }: { o: Order; compact?: boolean }) {
   const needsVerify = o.status === "pending" && o.payment_method === "gcash" && !o.paid_at;
@@ -108,7 +111,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin">) 
   const [{ data: orderRows }, { data: orderStats }, { data: variantRows }] = await Promise.all([
     query,
     supabase.from("orders").select("status, payment_method, paid_at, total"),
-    supabase.from("variants").select("*, products(name, color, active)"),
+    supabase.from("variants").select("*, products(name, design, color, swatch, category, active)"),
   ]);
 
   const orders = (orderRows ?? []) as (Order & { order_items?: OrderItem[] })[];
@@ -136,9 +139,64 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin">) 
   const totalPreordered = variants.reduce((n, v) => n + (v.preordered ?? 0), 0);
   const lowVariants = variants.filter((v) => availableStock(v) <= LOW_STOCK_THRESHOLD);
   const outCount = lowVariants.filter((v) => availableStock(v) === 0).length;
-  const reservedItems = variants
-    .filter((v) => (v.reserved ?? 0) > 0 || (v.preordered ?? 0) > 0)
-    .sort((a, b) => (b.reserved ?? 0) + (b.preordered ?? 0) - ((a.reserved ?? 0) + (a.preordered ?? 0)));
+  const reservedItems = variants.filter((v) => (v.reserved ?? 0) > 0 || (v.preordered ?? 0) > 0);
+  const categoryMap = new Map<string, ReservedCategoryGroup>();
+  for (const v of reservedItems) {
+    const prod = v.products;
+    const categoryName = prod?.category || "Other";
+    const designKey = `${categoryName}::${prod?.design || prod?.name || "product"}`;
+    const designName = prod?.name || "Product";
+    const colorName = prod?.color?.trim() || "Standard";
+    const colorKey = `${designKey}::${colorName}`;
+    const res = v.reserved ?? 0;
+    const pre = v.preordered ?? 0;
+
+    let cat = categoryMap.get(categoryName);
+    if (!cat) {
+      cat = { key: categoryName, category: categoryName, reserved: 0, preordered: 0, designs: [] };
+      categoryMap.set(categoryName, cat);
+    }
+    cat.reserved += res;
+    cat.preordered += pre;
+
+    let design = cat.designs.find((d) => d.key === designKey);
+    if (!design) {
+      design = { key: designKey, name: designName, reserved: 0, preordered: 0, colors: [] };
+      cat.designs.push(design);
+    }
+    design.reserved += res;
+    design.preordered += pre;
+
+    let color = design.colors.find((c) => c.key === colorKey);
+    if (!color) {
+      color = { key: colorKey, color: colorName, swatch: prod?.swatch ?? [], reserved: 0, preordered: 0, sizes: [] };
+      design.colors.push(color);
+    }
+    color.reserved += res;
+    color.preordered += pre;
+    color.sizes.push({
+      id: v.id,
+      size: v.size,
+      sort: v.sort,
+      reserved: res,
+      preordered: pre,
+      available: availableStock(v),
+    });
+  }
+
+  const reservedTree = [...categoryMap.values()]
+    .map((cat) => ({
+      ...cat,
+      designs: cat.designs
+        .map((d) => ({
+          ...d,
+          colors: d.colors
+            .map((c) => ({ ...c, sizes: [...c.sizes].sort((a, b) => a.sort - b.sort) }))
+            .sort((a, b) => b.reserved + b.preordered - (a.reserved + a.preordered) || a.color.localeCompare(b.color)),
+        }))
+        .sort((a, b) => b.reserved + b.preordered - (a.reserved + a.preordered) || a.name.localeCompare(b.name)),
+    }))
+    .sort((a, b) => b.reserved + b.preordered - (a.reserved + a.preordered) || a.category.localeCompare(b.category));
 
   return (
     <div className="space-y-6">
@@ -221,62 +279,11 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin">) 
       </div>
 
       {/* Reserved & Pre-orders Bento */}
-      <section style={{ animationDelay: "180ms" }} className="rise card-hover rounded-2xl border border-black/[0.06] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-2xl bg-maroon/10 text-maroon">
-              <BookmarkCheck className="size-5" />
-            </span>
-            <div>
-              <h2 className="text-sm font-bold">Reserved &amp; Advance Pre-orders</h2>
-              <p className="text-xs text-muted-foreground">
-                Held for active orders — overall shelf stock deducts only when staff release &amp; mark an order claimed.
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="rounded-full bg-maroon/10 px-3 py-1 text-xs font-semibold text-maroon">
-              {totalReserved} reserved
-            </span>
-            <span className="rounded-full bg-gold/35 px-3 py-1 text-xs font-semibold text-maroon-deep">
-              {totalPreordered} advance pre-orders
-            </span>
-            <Link
-              href="/admin/products"
-              className="rounded-full border border-black/[0.08] px-3 py-1 text-xs font-medium text-muted-foreground hover:border-foreground hover:text-foreground"
-            >
-              Manage inventory →
-            </Link>
-          </div>
-        </div>
-
-        {reservedItems.length > 0 ? (
-          <div className="mt-4 flex flex-wrap gap-2">
-            {reservedItems.map((v) => (
-              <div
-                key={v.id}
-                className="flex items-center gap-2 rounded-xl border border-black/[0.06] bg-secondary/50 px-3 py-1.5 text-xs"
-              >
-                <span className="font-semibold">
-                  {v.products ? fullName({ name: v.products.name, color: v.products.color }) : "Product"}
-                </span>
-                <span className="rounded-md bg-white px-1.5 py-0.5 font-mono text-[11px] font-bold">{v.size}</span>
-                {(v.reserved ?? 0) > 0 && (
-                  <span className="font-semibold text-maroon">{v.reserved} reserved</span>
-                )}
-                {(v.preordered ?? 0) > 0 && (
-                  <span className="font-semibold text-amber-700">{v.preordered} pre-order</span>
-                )}
-                <span className="text-muted-foreground">({availableStock(v)} avail)</span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="mt-3 text-xs text-muted-foreground">
-            No items are currently reserved or pre-ordered. When a customer places an order, reserved quantities appear here until claimed.
-          </p>
-        )}
-      </section>
+      <ReservedPreordersBento
+        categories={reservedTree}
+        totalReserved={totalReserved}
+        totalPreordered={totalPreordered}
+      />
 
       {/* Filter & Search Bar */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
