@@ -12,9 +12,9 @@
 - **Last updated:** 2026-12-01
 - **Active branch:** `main` (synced with `origin/main`, auto-deployed on Netlify at `https://wildcatsden.netlify.app`)
 - **Hosting & Keepalive:** Hosted on **Netlify Free** (`https://wildcatsden.netlify.app`) with a daily GitHub Actions cron (`.github/workflows/keepalive.yml`) pinging `/api/keepalive` so Supabase Free never pauses.
-- **Database (Supabase):** Live (`0001_init.sql`, `0002_grants.sql`, `0003_reserved_and_preorders.sql`, `0004_colorways.sql` applied; 9 colourways seeded; first admin profile active).
+- **Database (Supabase):** Live (`0001_init.sql`, `0002_grants.sql`, `0003_reserved_and_preorders.sql`, `0004_colorways.sql` applied; `0005_stock_batches.sql` ready to apply for Delivered Batches log). Real `On - Hand` tee counts (124 tees) and 30 unclaimed Google Form orders (2 Ready, 28 To prepare — 3 reserved + 27 pre-orders) are synced live.
 - **GCash checkout:** Configured with `0993 186 9164` (`Charleez Danielle Diloy`) and cropped InstaPay/GCash QR at `public/gcash-qr.png` (with Save QR & Copy Number actions).
-- **Deferred for later:** Customer email provider (Resend / Gmail SMTP) and real SSG Office stock counts (currently seeded at 10 per size).
+- **Deferred for later:** Customer email provider (Resend / Gmail SMTP) and real Tote Bag stock counts (tees are synced; totes remain at placeholder 10).
 
 ---
 
@@ -184,6 +184,8 @@ supabase/tests/run.sh
 - **Changes:**
   - Cropped InstaPay/GCash QR cleanly to `public/gcash-qr.png` (`640×640`), configured `0993 186 9164` (`Charleez Danielle Diloy`), and added **Save QR** + **Copy** buttons to `src/app/(shop)/checkout/page.tsx`.
   - Expanded `/admin` order search (`src/app/admin/(panel)/page.tsx`) to match `gcash_ref` and `student_id` in addition to `code`, `name`, `email`, and `phone`, defaulting searches across all order tabs.
+  - Synced live Supabase tee inventory to the real `On - Hand` sheet counts (124 tees) and backfilled all 30 unclaimed orders from `Form Responses 1` (2 ready, 28 to prepare; 3 reserved + 27 advance pre-orders; paid timestamps preserved so 7-day auto-cancel ignores them) + added Google Drive receipt link support on `/admin/orders/[id]`.
+  - Added bulk stock delivery feature: `0005_stock_batches.sql` (`stock_batches`, `stock_batch_items`, `record_stock_batch` RPC), animated **Log delivered batch** popup (`delivered-batch-modal.tsx` mirroring the `Delivered Batches` tab fields + per-size matrix with pre-order hints), and Delivered Batches history bento on `/admin/products`.
 - **Verification:** Verified desktop (`1280×800`) and mobile (`390×844`) checkout screenshots in browser; ran `npx tsc --noEmit` and `npx eslint src`; pushed to `origin/main`.
 - **Next steps:** Update real SSG inventory counts in `/admin/products` and log any backtracked unfulfilled orders before public announcement.
 
