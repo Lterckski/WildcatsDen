@@ -10,7 +10,7 @@
 ## 1. Current Status Snapshot
 
 - **Last updated:** 2026-12-02
-- **Active branch:** `feat/reserved-preorders-dropdowns` (off `main`, auto-deployed on Netlify at `https://wildcatsden.netlify.app` upon PR merge)
+- **Active branch:** `feat/instant-pill-filtering` (off `main`, auto-deployed on Netlify at `https://wildcatsden.netlify.app` upon PR merge)
 - **Hosting & Keepalive:** Hosted on **Netlify Free** (`https://wildcatsden.netlify.app`) with a daily GitHub Actions cron (`.github/workflows/keepalive.yml`) pinging `/api/keepalive` so Supabase Free never pauses.
 - **Database (Supabase):** Live (`0001_init.sql`, `0002_grants.sql`, `0003_reserved_and_preorders.sql`, `0004_colorways.sql` applied; `0005_stock_batches.sql` ready to apply for Delivered Batches log). Real `On - Hand` tee counts (124 tees) and 30 unclaimed Google Form orders (2 Ready, 28 To prepare — 3 reserved + 27 pre-orders) are synced live.
 - **GCash checkout:** Configured with `0993 186 9164` (`Charleez Danielle Diloy`) and cropped InstaPay/GCash QR at `public/gcash-qr.png` (with Save QR & Copy Number actions).
@@ -187,7 +187,8 @@ supabase/tests/run.sh
   - Synced live Supabase tee inventory to the real `On - Hand` sheet counts (124 tees) and backfilled all 30 unclaimed orders from `Form Responses 1` (2 ready, 28 to prepare; 3 reserved + 27 advance pre-orders; paid timestamps preserved so 7-day auto-cancel ignores them) + added Google Drive receipt link support on `/admin/orders/[id]`.
   - Added bulk stock delivery feature: `0005_stock_batches.sql` (`stock_batches`, `stock_batch_items`, `record_stock_batch` RPC), animated **Log delivered batch** popup (`delivered-batch-modal.tsx` mirroring the `Delivered Batches` tab fields + per-size matrix with pre-order hints), and Delivered Batches history bento on `/admin/products`.
   - Added ordered shirt/colour/size display + 1-click inline action buttons (`Mark ready`, `Release & claim`, `Review receipt →`) directly on the `/admin` Orders table and mobile cards, plus full colour names on every Reserved & Advance Pre-orders bento chip (PR #6).
-  - Refactored the `/admin` **Reserved & Advance Pre-orders** bento (`src/app/admin/(panel)/reserved-preorders-bento.tsx`) from a flat wall of pills into a smooth 3-level collapsible dropdown hierarchy (`Category → Design → Colourway → Sizes`) with `Swatch` indicators, per-level totals, and an `Expand all / Collapse all` toggle.
+  - Refactored the `/admin` **Reserved & Advance Pre-orders** bento (`src/app/admin/(panel)/reserved-preorders-bento.tsx`) from a flat wall of pills into a smooth 3-level collapsible dropdown hierarchy (`Category → Design → Colourway → Sizes`) with `Swatch` indicators, per-level totals, and an `Expand all / Collapse all` toggle (PR #7).
+  - Eliminated 1–2s admin pill click latency across the entire admin panel: moved `/admin` Order tab pills + live search + KPI quick-jumps into instant client-side `OrdersWorkbench` (2 queries instead of 3), moved `/admin/reports` date preset pills (`Today` / `Last 7 days` / `This month` / `All time`) & date inputs into instant client-side `ReportsWorkbench`, and added React `useOptimistic` 0ms feedback on `/admin/products` `-`/`+` `StockControls`.
 - **Verification:** Verified desktop (`1280×800`) and mobile (`390×844`) checkout screenshots in browser; ran `npx tsc --noEmit` and `npx eslint src`; pushed feature branch for PR.
 - **Next steps:** Update real SSG inventory counts in `/admin/products` and log any backtracked unfulfilled orders before public announcement.
 
