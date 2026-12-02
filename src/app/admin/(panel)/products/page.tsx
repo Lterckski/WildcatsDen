@@ -1,16 +1,28 @@
 import Link from "next/link";
-import { BookmarkCheck, Box, Clock, Plus } from "lucide-react";
+import { BookmarkCheck, Box, Clock, Plus, Truck } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/supabase/server";
-import { availableStock, byDesign, LOW_STOCK_THRESHOLD } from "@/lib/format";
-import type { Product } from "@/lib/types";
+import { availableStock, byDesign, LOW_STOCK_THRESHOLD, manilaDay } from "@/lib/format";
+import type { Product, StockBatch } from "@/lib/types";
+import { DeliveredBatchModal } from "./delivered-batch-modal";
 import { DesignBentoCard } from "./design-bento-card";
 
 export default async function ProductsPage() {
-  await requireStaff();
-  const { data } = await (await db()).from("products").select("*, variants(*)").order("category").order("created_at");
+  const me = await requireStaff();
+  const supabase = await db();
+  const [{ data }, { data: batchRows }] = await Promise.all([
+    supabase.from("products").select("*, variants(*)").order("category").order("created_at"),
+    supabase
+      .from("stock_batches")
+      .select("*, stock_batch_items(*)")
+      .order("date_received", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(12),
+  ]);
+
   const products = (data ?? []) as Product[];
+  const batches = (batchRows ?? []) as StockBatch[];
   const activeVariants = products.filter((p) => p.active).flatMap((p) => p.variants);
   const totalOnHand = activeVariants.reduce((n, v) => n + v.stock, 0);
   const totalReserved = activeVariants.reduce((n, v) => n + (v.reserved ?? 0), 0);
@@ -19,19 +31,32 @@ export default async function ProductsPage() {
   const lowSizes = activeVariants.filter((v) => availableStock(v) <= LOW_STOCK_THRESHOLD).length;
   const categories = [...new Set(products.map((p) => p.category))];
 
+  // Auto-suggest next batch number (starts at 2 since Batch 1 was delivered 11/19/2026)
+  const numericBatches = batches.map((b) => Number(b.batch_no)).filter((n) => Number.isFinite(n));
+  const nextBatchNo = String(numericBatches.length > 0 ? Math.max(...numericBatches) + 1 : 2);
+  const today = manilaDay(new Date());
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight">Inventory</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Grouped by design — switch colours and adjust per-size on-hand stock directly inside each card.
+            Grouped by design — adjust single sizes inline or log a full delivered batch in bulk.
           </p>
         </div>
-        <Link href="/admin/products/new" className={buttonVariants({ className: "h-10 gap-1.5 rounded-xl px-4 font-semibold shadow-xs" })}>
-          <Plus className="size-4" />
-          Add product
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <DeliveredBatchModal
+            products={products}
+            defaultBatchNo={nextBatchNo}
+            defaultDate={today}
+            defaultReceivedBy={me.full_name || me.email}
+          />
+          <Link href="/admin/products/new" className={buttonVariants({ className: "h-10 gap-1.5 rounded-xl px-4 font-semibold shadow-xs" })}>
+            <Plus className="size-4" />
+            Add product
+          </Link>
+        </div>
       </div>
 
       {/* Bento Summary */}
@@ -111,6 +136,72 @@ export default async function ProductsPage() {
           })}
         </div>
       )}
+
+      {/* Delivered Batches History Bento */}
+      <section className="rounded-2xl border border-black/[0.06] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-3">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-maroon/10 text-maroon">
+              <Truck className="size-4" />
+            </span>
+            <div>
+              <h2 className="text-sm font-bold">Delivered Batches Log</h2>
+              <p className="text-xs text-muted-foreground">
+                Every bulk stock delivery logged via &ldquo;Log delivered batch&rdquo; appears here.
+              </p>
+            </div>
+          </div>
+          <span className="rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-muted-foreground">
+            {batches.length} {batches.length === 1 ? "batch" : "batches"} logged
+          </span>
+        </div>
+
+        {batches.length === 0 ? (
+          <p className="mt-4 text-xs text-muted-foreground">
+            No batches logged in the website yet. Click <b>Log delivered batch</b> above when Batch 2 arrives.
+          </p>
+        ) : (
+          <div className="mt-4 space-y-3">
+            {batches.map((b) => (
+              <div
+                key={b.id}
+                className="rounded-xl border border-black/[0.06] bg-secondary/30 p-4 text-xs"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-maroon px-2.5 py-0.5 font-bold text-white">
+                      Batch {b.batch_no}
+                    </span>
+                    <span className="font-semibold text-foreground">{b.date_received}</span>
+                    <span className="text-muted-foreground">· Received by <b className="text-foreground">{b.received_by || "—"}</b></span>
+                    <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 font-semibold text-emerald-700">
+                      {b.status}
+                    </span>
+                    {b.remarks && <span className="text-muted-foreground">· {b.remarks}</span>}
+                  </div>
+                  <span className="rounded-full bg-gold/40 px-2.5 py-0.5 font-mono font-bold text-maroon-deep">
+                    +{b.total_qty} units
+                  </span>
+                </div>
+                {b.stock_batch_items && b.stock_batch_items.length > 0 && (
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {b.stock_batch_items.map((it) => (
+                      <span
+                        key={it.id}
+                        className="rounded-lg border border-black/[0.06] bg-white px-2 py-1 text-[11px]"
+                      >
+                        <span className="font-medium">{it.product_name}</span>{" "}
+                        <span className="font-mono font-bold text-maroon">{it.size}</span>{" "}
+                        <span className="font-semibold">+{it.qty}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
