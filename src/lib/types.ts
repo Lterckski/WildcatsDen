@@ -57,3 +57,22 @@ export type Order = {
 };
 
 export type Role = "admin" | "staff";
+
+export type StockBatchItem = {
+  id: string;
+  product_name: string;
+  size: string;
+  qty: number;
+};
+
+export type StockBatch = {
+  id: string;
+  batch_no: string;
+  date_received: string;
+  received_by: string;
+  status: string;
+  remarks: string;
+  total_qty: number;
+  created_at: string;
+  stock_batch_items?: StockBatchItem[];
+};
