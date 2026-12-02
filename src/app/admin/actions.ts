@@ -169,6 +169,58 @@ export async function adjustStock(form: FormData) {
   revalidatePath("/admin", "layout");
 }
 
+export async function recordDeliveredBatch(_: FormState, form: FormData): Promise<FormState> {
+  const me = await requireStaff();
+  const batchNo = text(form, "batch_no");
+  const dateReceived = text(form, "date_received");
+  const receivedBy = text(form, "received_by") || me.full_name || me.email;
+  const status = text(form, "status") || "Received by SSG";
+  const remarks = text(form, "remarks");
+
+  if (!batchNo) return { error: "Please enter a batch number." };
+  if (dateReceived && !/^\d{4}-\d{2}-\d{2}$/.test(dateReceived)) return { error: "Please pick a valid date received." };
+
+  let items: { variant_id: string; qty: number }[];
+  try {
+    items = (JSON.parse(text(form, "items")) as { variant_id: string; qty: number }[])
+      .map((i) => ({ variant_id: String(i.variant_id), qty: Number(i.qty) }))
+      .filter((i) => Number.isInteger(i.qty) && i.qty > 0);
+  } catch {
+    return { error: "Could not read batch quantities. Please try again." };
+  }
+  if (items.length === 0) return { error: "Enter at least one quantity greater than 0." };
+
+  const totalUnits = items.reduce((n, i) => n + i.qty, 0);
+  const supabase = adminDb();
+  const { error } = await supabase.rpc("record_stock_batch", {
+    p_batch_no: batchNo,
+    p_date_received: dateReceived || null,
+    p_received_by: receivedBy,
+    p_status: status,
+    p_remarks: remarks,
+    p_created_by: me.id,
+    p_items: items,
+  });
+
+  if (error) {
+    // Graceful fallback if 0005_stock_batches.sql hasn't been applied in Supabase yet: still apply bulk stock increments.
+    if (error.code === "PGRST202") {
+      for (const it of items) {
+        const r = await supabase.rpc("adjust_stock", { p_variant: it.variant_id, p_delta: it.qty });
+        if (r.error) return { error: r.error.message };
+      }
+      revalidatePath("/", "layout");
+      revalidatePath("/admin", "layout");
+      return { ok: `Added ${totalUnits} units to stock. Run 0005_stock_batches.sql in Supabase to also save batch history.` };
+    }
+    return { error: error.message };
+  }
+
+  revalidatePath("/", "layout");
+  revalidatePath("/admin", "layout");
+  return { ok: `Batch ${batchNo} logged — added ${totalUnits} units to on-hand stock.` };
+}
+
 export async function deleteProduct(form: FormData) {
   await requireStaff();
   const id = text(form, "id");

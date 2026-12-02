@@ -13,9 +13,11 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
   const { data } = await (await db()).from("orders").select("*, order_items(*)").eq("id", id).maybeSingle();
   if (!data) notFound();
   const o = data as Order & { order_items: OrderItem[] };
-  const receipt = o.receipt_path
-    ? (await adminDb().storage.from("receipts").createSignedUrl(o.receipt_path, 600)).data?.signedUrl
-    : null;
+  const isExternalReceipt = Boolean(o.receipt_path && /^https?:\/\//i.test(o.receipt_path));
+  const receipt =
+    o.receipt_path && !isExternalReceipt
+      ? (await adminDb().storage.from("receipts").createSignedUrl(o.receipt_path, 600)).data?.signedUrl
+      : null;
   const open = o.status === "pending" || o.status === "ready";
   const expiry = autoCancelInfo(o);
   const hasPreorder = o.order_items.some((i) => i.is_preorder);
@@ -130,6 +132,16 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
             <a href={receipt} target="_blank" rel="noreferrer" className="mt-3 block overflow-hidden rounded-xl border border-black/[0.08]">
               {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed link */}
               <img src={receipt} alt="GCash receipt" className="max-h-80 w-full bg-secondary/40 object-contain" />
+            </a>
+          )}
+          {isExternalReceipt && o.receipt_path && (
+            <a
+              href={o.receipt_path}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-black/[0.08] bg-secondary/50 px-3.5 py-2 text-xs font-semibold text-maroon hover:border-maroon hover:bg-white"
+            >
+              Open Google Drive receipt ↗
             </a>
           )}
         </section>
