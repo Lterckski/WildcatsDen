@@ -186,6 +186,7 @@ supabase/tests/run.sh
   - Expanded `/admin` order search (`src/app/admin/(panel)/page.tsx`) to match `gcash_ref` and `student_id` in addition to `code`, `name`, `email`, and `phone`, defaulting searches across all order tabs.
   - Synced live Supabase tee inventory to the real `On - Hand` sheet counts (124 tees) and backfilled all 30 unclaimed orders from `Form Responses 1` (2 ready, 28 to prepare; 3 reserved + 27 advance pre-orders; paid timestamps preserved so 7-day auto-cancel ignores them) + added Google Drive receipt link support on `/admin/orders/[id]`.
   - Added bulk stock delivery feature: `0005_stock_batches.sql` (`stock_batches`, `stock_batch_items`, `record_stock_batch` RPC), animated **Log delivered batch** popup (`delivered-batch-modal.tsx` mirroring the `Delivered Batches` tab fields + per-size matrix with pre-order hints), and Delivered Batches history bento on `/admin/products`.
+  - Added ordered shirt/colour/size display + 1-click inline action buttons (`Mark ready`, `Release & claim`, `Review receipt →`) directly on the `/admin` Orders table and mobile cards, plus full colour names on every Reserved & Advance Pre-orders bento chip.
 - **Verification:** Verified desktop (`1280×800`) and mobile (`390×844`) checkout screenshots in browser; ran `npx tsc --noEmit` and `npx eslint src`; pushed to `origin/main`.
 - **Next steps:** Update real SSG inventory counts in `/admin/products` and log any backtracked unfulfilled orders before public announcement.
 
