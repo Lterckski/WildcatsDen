@@ -180,6 +180,11 @@ supabase/tests/run.sh
 
 > Append a new entry at the top of this list at the end of each session.
 
+### 2026-12-18 — Claude (orders list)
+- Handoff window left-aligns its text (it inherited the table cell's right alignment) (PR #12).
+- `/admin` Orders: clicking anywhere on an order row (desktop) or card (phone) opens it; its buttons, links and the handoff window keep their own behaviour.
+- The Google Form was closed; all new orders come through the website.
+
 ### 2026-12-18 — Claude (Google Sheet live copy)
 - **Goal:** Option 2 chosen by the user: the website admin is the source of truth and the "42nd WILDCATS ORDER TRACKER" Google Sheet gets a live copy.
 - **Changes:** `GET /api/sheet-export` (needs `Authorization: Bearer $SHEET_SYNC_TOKEN`, 404 otherwise) returns all orders (incl. prepared/released by) and per-size stock as sheet rows. `scripts/sheet-sync.gs` (paste into the sheet's Apps Script) pulls it every minute into two tabs, "Website Orders" and "Website Stock", overwriting only those tabs.
