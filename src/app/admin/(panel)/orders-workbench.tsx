@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, Package, Search, Wallet, X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -142,6 +143,13 @@ export function OrdersWorkbench({
   reservedBento: React.ReactNode;
   handoff: Handoff;
 }) {
+  const router = useRouter();
+  // Clicking anywhere on an order opens it, except on its own buttons, links and the handoff window.
+  const openOrder = (id: string) => (e: React.MouseEvent) => {
+    if ((e.target as HTMLElement).closest("a, button, dialog, select, input, label")) return;
+    if (window.getSelection()?.toString()) return;
+    router.push(`/admin/orders/${id}`);
+  };
   const [tab, setTab] = useState<Tab>(initialTab);
   const [query, setQuery] = useState(initialQuery);
   const ordersAnchorRef = useRef<HTMLDivElement>(null);
@@ -332,7 +340,8 @@ export function OrdersWorkbench({
           return (
             <div
               key={o.id}
-              className="rounded-2xl border border-black/[0.06] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+              onClick={openOrder(o.id)}
+              className="cursor-pointer rounded-2xl border border-black/[0.06] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors hover:border-maroon/20"
             >
               <Link href={`/admin/orders/${o.id}`} className="block">
                 <div className="flex items-center justify-between gap-2">
@@ -427,7 +436,7 @@ export function OrdersWorkbench({
               const expiry = autoCancelInfo(o, nowMs);
               const hasPreorder = o.order_items?.some((i) => i.is_preorder);
               return (
-                <TableRow key={o.id} className="hover:bg-secondary/30">
+                <TableRow key={o.id} onClick={openOrder(o.id)} className="cursor-pointer hover:bg-secondary/30">
                   <TableCell className="pl-5 align-top">
                     <Link href={`/admin/orders/${o.id}`} className="font-mono font-bold text-maroon underline-offset-4 hover:underline">
                       {o.code}
