@@ -295,3 +295,19 @@ export async function handlerNames(): Promise<string[]> {
   const names = [...(profiles ?? []).map((p) => p.full_name as string), ...(extra ?? []).map((h) => h.name as string)];
   return [...new Set(names.map((n) => n?.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 }
+
+export async function addHandler(_: FormState, form: FormData): Promise<FormState> {
+  await requireAdmin();
+  const name = text(form, "name").replace(/\s+/g, " ");
+  if (!name || name.length > 80) return { error: "Enter a name (up to 80 characters)." };
+  const { error } = await adminDb().from("handlers").insert({ name });
+  if (error) return { error: error.code === "23505" ? `${name} is already on the list.` : error.message };
+  revalidatePath("/admin", "layout");
+  return { ok: `Added ${name}. They now appear in the Prepared by and Released by lists.` };
+}
+
+export async function removeHandler(form: FormData) {
+  await requireAdmin();
+  await adminDb().from("handlers").delete().eq("id", text(form, "id"));
+  revalidatePath("/admin", "layout");
+}
