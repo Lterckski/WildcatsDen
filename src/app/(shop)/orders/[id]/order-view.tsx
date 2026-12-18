@@ -2,6 +2,7 @@ import { CheckCircle2 } from "lucide-react";
 import { dateTime, peso, PICKUP, statusLabel } from "@/lib/format";
 import type { Order, OrderItem } from "@/lib/types";
 import { ClearBag } from "./clear-bag";
+import { SaveOrderPng } from "./save-order-png";
 
 /** The customer's order page. `placed` is true right after checkout. */
 export function OrderView({ o, placed }: { o: Order & { order_items: OrderItem[] }; placed: boolean }) {
@@ -24,6 +25,7 @@ export function OrderView({ o, placed }: { o: Order & { order_items: OrderItem[]
           <p className="mx-auto mt-4 max-w-sm text-sm text-white/80">
             Save this ID. Use <b className="text-white">Check status</b> at the top of the page anytime to see your order. We also sent the details to {o.email}.
           </p>
+          <SaveOrderPng code={o.code} items={o.order_items} total={o.total} placed={dateTime(o.created_at)} />
         </div>
       ) : (
         <>
