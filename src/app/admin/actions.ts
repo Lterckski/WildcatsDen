@@ -58,19 +58,24 @@ export async function verifyPayment(form: FormData) {
   if (o.payment_method === "gcash" && !o.paid_at && o.status !== "cancelled") await updateOrder(o.id, { paid_at: new Date().toISOString() });
 }
 
+/** The staff member picked in the handoff dialog; falls back to whoever is signed in. */
+const handledBy = (form: FormData, me: { full_name: string; email: string }) =>
+  (text(form, "by") || me.full_name || me.email).slice(0, 80);
+
 export async function markReady(form: FormData) {
-  await requireStaff();
+  const me = await requireStaff();
   const o = await getOrder(text(form, "id"));
   if (o.status !== "pending" || (o.payment_method === "gcash" && !o.paid_at)) return;
-  const updated = await updateOrder(o.id, { status: "ready", ready_at: new Date().toISOString() });
+  const updated = await updateOrder(o.id, { status: "ready", ready_at: new Date().toISOString(), prepared_by: handledBy(form, me) });
   await sendReadyForPickup(updated);
 }
 
 export async function markClaimed(form: FormData) {
-  await requireStaff();
+  const me = await requireStaff();
   const id = text(form, "id");
-  const { error } = await adminDb().rpc("claim_order", { p_order: id });
+  const { data, error } = await adminDb().rpc("claim_order", { p_order: id });
   if (error) throw error;
+  if (data) await adminDb().from("orders").update({ released_by: handledBy(form, me) }).eq("id", id);
   revalidatePath("/", "layout");
   revalidatePath("/admin", "layout");
 }
@@ -275,4 +280,18 @@ export async function removeStaff(form: FormData) {
   await adminDb().auth.admin.deleteUser(id);
   invalidateStaffCache(id);
   revalidatePath("/admin/staff");
+}
+
+// ---------- Handlers: names in the Prepared by / Released by dropdown ----------
+
+/** Staff with accounts plus helpers without one, sorted, for the handoff dropdowns. */
+export async function handlerNames(): Promise<string[]> {
+  await requireStaff();
+  const supabase = adminDb();
+  const [{ data: profiles }, { data: extra }] = await Promise.all([
+    supabase.from("profiles").select("full_name"),
+    supabase.from("handlers").select("name"),
+  ]);
+  const names = [...(profiles ?? []).map((p) => p.full_name as string), ...(extra ?? []).map((h) => h.name as string)];
+  return [...new Set(names.map((n) => n?.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 }

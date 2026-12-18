@@ -5,11 +5,13 @@ import { requireStaff } from "@/lib/auth";
 import { adminDb, db } from "@/lib/supabase/server";
 import { autoCancelInfo, dateTime, peso, statusLabel } from "@/lib/format";
 import type { Order, OrderItem } from "@/lib/types";
-import { cancelOrder, markClaimed, markReady, verifyPayment } from "../../../actions";
+import { cancelOrder, handlerNames, markClaimed, markReady, verifyPayment } from "../../../actions";
+import { HandoffButton } from "../../handoff-button";
 
 export default async function AdminOrderPage({ params }: PageProps<"/admin/orders/[id]">) {
-  await requireStaff();
+  const me = await requireStaff();
   const { id } = await params;
+  const names = await handlerNames();
   const { data } = await (await db()).from("orders").select("*, order_items(*)").eq("id", id).maybeSingle();
   if (!data) notFound();
   const o = data as Order & { order_items: OrderItem[] };
@@ -27,13 +29,13 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
       ? [
           { label: "Placed & reserved", at: o.created_at },
           { label: "Payment confirmed", at: o.paid_at },
-          { label: "Ready for pickup", at: o.ready_at },
-          { label: "Claimed & stock deducted", at: o.claimed_at },
+          { label: "Ready for pickup", at: o.ready_at, by: o.prepared_by && `Prepared by ${o.prepared_by}` },
+          { label: "Claimed & stock deducted", at: o.claimed_at, by: o.released_by && `Released by ${o.released_by}` },
         ]
       : [
           { label: "Placed & reserved", at: o.created_at },
-          { label: "Ready for pickup", at: o.ready_at },
-          { label: "Paid, claimed & deducted", at: o.claimed_at ?? o.paid_at },
+          { label: "Ready for pickup", at: o.ready_at, by: o.prepared_by && `Prepared by ${o.prepared_by}` },
+          { label: "Paid, claimed & deducted", at: o.claimed_at ?? o.paid_at, by: o.released_by && `Released by ${o.released_by}` },
         ];
 
   return (
@@ -86,6 +88,7 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
                   <p className="text-xs font-bold">{s.label}</p>
                 </div>
                 <p className="mt-1.5 text-xs text-muted-foreground">{s.at ? dateTime(s.at) : "Pending"}</p>
+                {"by" in s && s.by && <p className="mt-0.5 text-xs font-semibold text-maroon">{s.by}</p>}
               </li>
             ))}
           </ol>
@@ -179,27 +182,22 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
             </form>
           )}
           {o.status === "pending" && (o.payment_method === "cash" || o.paid_at) && (
-            <form action={markReady} className="w-full sm:w-auto">
-              <input type="hidden" name="id" value={o.id} />
-              <SubmitButton className="h-11 w-full rounded-xl px-5 font-semibold sm:w-auto">
-                Mark ready &amp; email customer
-              </SubmitButton>
-            </form>
+            <HandoffButton kind="prepared" order={o} names={names} me={me.full_name} action={markReady} className="h-11 w-full rounded-xl px-5 font-semibold sm:w-auto" note="The customer gets a ready-for-pickup email.">
+              Mark ready &amp; email customer
+            </HandoffButton>
           )}
           {o.status === "ready" && (
-            <form action={markClaimed} className="w-full sm:w-auto">
-              <input type="hidden" name="id" value={o.id} />
-              <SubmitButton
-                confirm={
-                  o.paid_at
-                    ? "Release from reserved, deduct from overall stock, and mark claimed?"
-                    : `Collected ${peso(o.total)} in cash? This releases reserved stock and deducts from overall inventory.`
-                }
-                className="h-11 w-full rounded-xl px-5 font-semibold sm:w-auto"
-              >
-                {o.paid_at ? "Release reserved & mark claimed" : "Cash received · release & mark claimed"}
-              </SubmitButton>
-            </form>
+            <HandoffButton
+              kind="released"
+              order={o}
+              names={names}
+              me={me.full_name}
+              action={markClaimed}
+              className="h-11 w-full rounded-xl px-5 font-semibold sm:w-auto"
+              note={o.paid_at ? "Releases the reserved stock and deducts it from the shelf count." : `Collect ${peso(o.total)} in cash first. This releases the reserved stock and deducts it from the shelf count.`}
+            >
+              {o.paid_at ? "Release reserved & mark claimed" : "Cash received · release & mark claimed"}
+            </HandoffButton>
           )}
           <form action={cancelOrder} className="w-full sm:w-auto">
             <input type="hidden" name="id" value={o.id} />

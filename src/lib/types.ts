@@ -52,6 +52,8 @@ export type Order = {
   claimed_at: string | null;
   cancelled_at: string | null;
   cancel_reason: string | null;
+  prepared_by?: string | null;
+  released_by?: string | null;
   created_at: string;
   order_items?: OrderItem[];
 };
