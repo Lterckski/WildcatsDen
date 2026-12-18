@@ -56,7 +56,7 @@ export function HandoffButton({
         ref={dialog}
         aria-labelledby={`handoff-${order.id}-${kind}`}
         onClick={(e) => e.target === dialog.current && dialog.current?.close()}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-2xl bg-white p-0 text-foreground shadow-2xl backdrop:bg-maroon-deep/40 backdrop:backdrop-blur-[2px] open:animate-in open:fade-in open:zoom-in-95"
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-2xl bg-white p-0 text-left text-foreground shadow-2xl backdrop:bg-maroon-deep/40 backdrop:backdrop-blur-[2px] open:animate-in open:fade-in open:zoom-in-95"
       >
         <form
           action={async (form) => {
