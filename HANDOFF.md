@@ -55,6 +55,7 @@
 | Components | **shadcn/ui (`base-nova`)** + **Lucide icons** | Built on **`@base-ui/react`** (NOT Radix UI). Keep this in mind when adding/editing components in `src/components/ui/`. |
 | Database / Auth / Storage | **Supabase** (`@supabase/ssr`, `@supabase/supabase-js`) | Uses new Supabase key names: `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_...`) and `SUPABASE_SECRET_KEY` (`sb_secret_...`). |
 | Email | **Resend** (raw `fetch` in `src/lib/email.ts`) | Fails soft (logs error, never rolls back orders). Without a verified domain, Resend only delivers to the account owner's email. |
+| Sheet mirror | `/api/sheet-export` + `scripts/sheet-sync.gs` | Google Sheet tabs "Website Orders" / "Website Stock" refresh every minute; edit stock in /admin, not the sheet. |
 | Hosting / Cron | **Vercel** (`vercel.json`) | Daily cron (`0 0 * * *`) hits `GET /api/keepalive` so Supabase free-tier does not pause after 7 days of inactivity. Note: Vercel Hobby is non-commercial; plan Pro for launch. |
 
 ---
@@ -178,6 +179,12 @@ supabase/tests/run.sh
 ## 9. Session Log
 
 > Append a new entry at the top of this list at the end of each session.
+
+### 2026-12-18 — Claude (Google Sheet live copy)
+- **Goal:** Option 2 chosen by the user: the website admin is the source of truth and the "42nd WILDCATS ORDER TRACKER" Google Sheet gets a live copy.
+- **Changes:** `GET /api/sheet-export` (needs `Authorization: Bearer $SHEET_SYNC_TOKEN`, 404 otherwise) returns all orders (incl. prepared/released by) and per-size stock as sheet rows. `scripts/sheet-sync.gs` (paste into the sheet's Apps Script) pulls it every minute into two tabs, "Website Orders" and "Website Stock", overwriting only those tabs.
+- **Setup:** set `SHEET_SYNC_TOKEN` (long random value) in Netlify; in Apps Script set Script Properties `SITE_URL` + `SHEET_SYNC_TOKEN`, run `setup` once.
+- **Verification:** tsc, eslint; local feed returned 404 without the token and 30 orders / 44 stock rows with it.
 
 ### 2026-12-18 — Claude
 - **Goal:** Record who prepared and released each order, let admins add helper names without accounts, add a customer "Check status" lookup, and make the post-checkout screen say "Order complete" with the order ID.
