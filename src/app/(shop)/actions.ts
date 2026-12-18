@@ -12,6 +12,17 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PH_MOBILE = /^(\+?63|0)9\d{9}$/;
 const UUID = /^[0-9a-f-]{36}$/i;
 
+export type StatusState = { error?: string; code?: string };
+
+/** Looks up an order by its 6-character code and opens its status page. */
+export async function findOrder(_: StatusState, form: FormData): Promise<StatusState> {
+  const code = String(form.get("code") ?? "").trim().replace(/^#/, "").toUpperCase();
+  if (!/^[0-9A-F]{6}$/.test(code)) return { error: "Order IDs are 6 characters, like FFD6DE. Check your confirmation email.", code };
+  const { data } = await adminDb().from("orders").select("id").eq("code", code).maybeSingle();
+  if (!data) return { error: `We couldn't find order ${code}. Check the ID and try again.`, code };
+  redirect(`/orders/${data.id}`);
+}
+
 export async function placeOrder(_: CheckoutState, form: FormData): Promise<CheckoutState> {
   const text = (k: string) => String(form.get(k) ?? "").trim();
   const values = {
