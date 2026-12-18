@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, Package, Search, Wallet, X } from "lucide-react";
-import { SubmitButton } from "@/components/confirm-button";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { autoCancelInfo, dateTime, peso, statusLabel } from "@/lib/format";
 import type { Order, OrderItem } from "@/lib/types";
 import { markClaimed, markReady } from "../actions";
+import { HandoffButton } from "./handoff-button";
 
 export const TABS = {
   verify: "GCash to verify",
@@ -58,7 +58,9 @@ function syncUrl(nextTab: Tab, nextQuery: string) {
   window.history.replaceState(null, "", qs ? `/admin?${qs}` : "/admin");
 }
 
-function OrderQuickAction({ o, compact = false }: { o: Order; compact?: boolean }) {
+type Handoff = { names: string[]; me: string };
+
+function OrderQuickAction({ o, compact = false, handoff }: { o: OrderWithItems; compact?: boolean; handoff: Handoff }) {
   const needsVerify = o.status === "pending" && o.payment_method === "gcash" && !o.paid_at;
   const canMarkReady = o.status === "pending" && (o.payment_method === "cash" || Boolean(o.paid_at));
   const canClaim = o.status === "ready";
@@ -80,34 +82,27 @@ function OrderQuickAction({ o, compact = false }: { o: Order; compact?: boolean 
   }
   if (canMarkReady) {
     return (
-      <form action={markReady} className={compact ? "inline-block" : "w-full"}>
-        <input type="hidden" name="id" value={o.id} />
-        <SubmitButton
-          size="sm"
-          confirm={`Mark order ${o.code} (${o.name}) as Ready for pickup?`}
-          className={btnCls}
-        >
+      <span className={compact ? "inline-block" : "block w-full [&>button]:w-full"}>
+        <HandoffButton kind="prepared" order={o} {...handoff} action={markReady} className={btnCls} note="The customer gets a ready-for-pickup email.">
           Mark ready
-        </SubmitButton>
-      </form>
+        </HandoffButton>
+      </span>
     );
   }
   if (canClaim) {
     return (
-      <form action={markClaimed} className={compact ? "inline-block" : "w-full"}>
-        <input type="hidden" name="id" value={o.id} />
-        <SubmitButton
-          size="sm"
-          confirm={
-            o.paid_at
-              ? `Release ${o.code} (${o.name}) from reserved, deduct shelf stock, and mark Claimed?`
-              : `Collected ${peso(o.total)} cash for ${o.code}? This releases reserved stock and deducts shelf inventory.`
-          }
+      <span className={compact ? "inline-block" : "block w-full [&>button]:w-full"}>
+        <HandoffButton
+          kind="released"
+          order={o}
+          {...handoff}
+          action={markClaimed}
           className={`${btnCls} bg-emerald-700 hover:bg-emerald-800`}
+          note={o.paid_at ? "Releases the reserved stock and deducts it from the shelf count." : `Collect ${peso(o.total)} in cash first. This releases the reserved stock and deducts it from the shelf count.`}
         >
           {o.paid_at ? "Release & claim" : "Cash paid · claim"}
-        </SubmitButton>
-      </form>
+        </HandoffButton>
+      </span>
     );
   }
   return (
@@ -134,6 +129,7 @@ export function OrdersWorkbench({
   lowCount,
   outCount,
   reservedBento,
+  handoff,
 }: {
   orders: OrderWithItems[];
   initialTab: Tab;
@@ -144,6 +140,7 @@ export function OrdersWorkbench({
   lowCount: number;
   outCount: number;
   reservedBento: React.ReactNode;
+  handoff: Handoff;
 }) {
   const [tab, setTab] = useState<Tab>(initialTab);
   const [query, setQuery] = useState(initialQuery);
@@ -392,7 +389,7 @@ export function OrdersWorkbench({
 
               <div className="mt-3 flex items-center gap-2 border-t border-black/[0.05] pt-3">
                 <div className="flex-1">
-                  <OrderQuickAction o={o} />
+                  <OrderQuickAction o={o} handoff={handoff} />
                 </div>
                 <Link
                   href={`/admin/orders/${o.id}`}
@@ -486,7 +483,7 @@ export function OrdersWorkbench({
                   <TableCell className="align-top text-xs text-muted-foreground whitespace-nowrap">{dateTime(o.created_at)}</TableCell>
                   <TableCell className="pr-5 align-top text-right whitespace-nowrap">
                     <div className="flex items-center justify-end gap-1.5">
-                      <OrderQuickAction o={o} compact />
+                      <OrderQuickAction o={o} compact handoff={handoff} />
                       <Link
                         href={`/admin/orders/${o.id}`}
                         className="rounded-lg px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"

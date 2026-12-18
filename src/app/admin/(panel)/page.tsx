@@ -1,4 +1,5 @@
 import { requireStaff } from "@/lib/auth";
+import { handlerNames } from "../actions";
 import { db } from "@/lib/supabase/server";
 import { availableStock, LOW_STOCK_THRESHOLD, manilaDay } from "@/lib/format";
 import type { Variant } from "@/lib/types";
@@ -10,7 +11,7 @@ type VariantWithProduct = Variant & {
 };
 
 export default async function OrdersPage({ searchParams }: PageProps<"/admin">) {
-  await requireStaff();
+  const me = await requireStaff();
   const sp = await searchParams;
   const tab: Tab = (typeof sp.tab === "string" && sp.tab in TABS ? sp.tab : "verify") as Tab;
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
@@ -19,13 +20,14 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin">) 
   const today = manilaDay(now);
 
   // Fetch all recent orders + variants in 2 parallel queries so every tab switch & search is instant (0ms).
-  const [{ data: orderRows }, { data: variantRows }] = await Promise.all([
+  const [{ data: orderRows }, { data: variantRows }, names] = await Promise.all([
     supabase
       .from("orders")
       .select("*, order_items(*)")
       .order("created_at", { ascending: false })
       .limit(500),
     supabase.from("variants").select("*, products(name, design, color, swatch, category, active)"),
+    handlerNames(),
   ]);
 
   const orders = (orderRows ?? []) as OrderWithItems[];
@@ -122,6 +124,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin">) 
         todayCount={todayCount}
         lowCount={lowVariants.length}
         outCount={outCount}
+        handoff={{ names, me: me.full_name }}
         reservedBento={
           <ReservedPreordersBento
             categories={reservedTree}

@@ -9,10 +9,10 @@
 
 ## 1. Current Status Snapshot
 
-- **Last updated:** 2026-12-02
+- **Last updated:** 2026-12-18
 - **Active branch:** `feat/instant-pill-filtering` (off `main`, auto-deployed on Netlify at `https://wildcatsden.netlify.app` upon PR merge)
 - **Hosting & Keepalive:** Hosted on **Netlify Free** (`https://wildcatsden.netlify.app`) with a daily GitHub Actions cron (`.github/workflows/keepalive.yml`) pinging `/api/keepalive` so Supabase Free never pauses.
-- **Database (Supabase):** Live (`0001_init.sql`, `0002_grants.sql`, `0003_reserved_and_preorders.sql`, `0004_colorways.sql` applied; `0005_stock_batches.sql` ready to apply for Delivered Batches log). Real `On - Hand` tee counts (124 tees) and 30 unclaimed Google Form orders (2 Ready, 28 To prepare — 3 reserved + 27 pre-orders) are synced live.
+- **Database (Supabase):** Live (`0001_init.sql`, `0002_grants.sql`, `0003_reserved_and_preorders.sql`, `0004_colorways.sql` applied; `0005_stock_batches.sql` ready to apply for Delivered Batches log; **`0006_handoff.sql` must be applied before deploying the Prepared by / Released by feature**). Real `On - Hand` tee counts (124 tees) and 30 unclaimed Google Form orders (2 Ready, 28 To prepare — 3 reserved + 27 pre-orders) are synced live.
 - **GCash checkout:** Configured with `0993 186 9164` (`Charleez Danielle Diloy`) and cropped InstaPay/GCash QR at `public/gcash-qr.png` (with Save QR & Copy Number actions).
 - **Deferred for later:** Customer email provider (Resend / Gmail SMTP) and real Tote Bag stock counts (tees are synced; totes remain at placeholder 10).
 
@@ -178,6 +178,17 @@ supabase/tests/run.sh
 ## 9. Session Log
 
 > Append a new entry at the top of this list at the end of each session.
+
+### 2026-12-18 — Claude
+- **Goal:** Record who prepared and released each order, let admins add helper names without accounts, add a customer "Check status" lookup, and make the post-checkout screen say "Order complete" with the order ID.
+- **Changes:**
+  - `0006_handoff.sql`: `orders.prepared_by` / `orders.released_by` (text) and a `handlers` table (names without logins; staff read, admins manage).
+  - `src/app/admin/(panel)/handoff-button.tsx`: replaces the browser `confirm()` on **Mark ready** and **Release & claim** (Orders list and order page) with a confirm dialog showing the items, total and a required **Prepared by** / **Released by** dropdown (staff names + handlers, pre-selected to the signed-in officer). `markReady` saves `prepared_by`; `markClaimed` saves `released_by` after `claim_order`. Order timeline shows both names.
+  - `/admin/staff`: "Names without an account" section (`addHandler` / `removeHandler`, admin only).
+  - Storefront: header **Check status** link (shows "Status" on phones, "Shop" hidden on phones to fit) → `/status` page; `findOrder` looks up the 6-character code and opens `/orders/[id]`.
+  - Order page body moved to `orders/[id]/order-view.tsx`; after checkout it shows an **ORDER COMPLETE** banner with a large order ID.
+- **Verification:** `npx tsc --noEmit`, `npx eslint src`, `next build`; all migrations 0001–0006 applied cleanly to a scratch Postgres; screenshots of the confirm dialog, order-complete screen (made-up data), phone header (no sideways scroll) and `/status` with an unknown code.
+- **Next steps:** Apply `0006_handoff.sql` in Supabase, then merge. Then option 2: live copy of orders and stock into the Google Sheet tracker (website admin stays the source of truth).
 
 ### 2026-12-02 — Antigravity
 - **Goal:** Configure live GCash checkout details/QR and expand admin order search for high-volume order lookup.

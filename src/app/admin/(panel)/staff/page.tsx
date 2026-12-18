@@ -2,15 +2,17 @@ import { SubmitButton } from "@/components/confirm-button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireAdmin } from "@/lib/auth";
 import { adminDb } from "@/lib/supabase/server";
-import { removeStaff, setRole } from "../../actions";
+import { removeHandler, removeStaff, setRole } from "../../actions";
+import { AddHandlerForm } from "./add-handler-form";
 import { AddStaffForm } from "./add-staff-form";
 
 export default async function StaffPage() {
   const me = await requireAdmin();
   const supabase = adminDb();
-  const [{ data: profiles }, { data: users }] = await Promise.all([
+  const [{ data: profiles }, { data: users }, { data: handlers }] = await Promise.all([
     supabase.from("profiles").select("*").order("created_at"),
     supabase.auth.admin.listUsers({ perPage: 1000 }),
+    supabase.from("handlers").select("id, name").order("name"),
   ]);
   const email = (id: string) => users?.users.find((u) => u.id === id)?.email ?? "";
 
@@ -109,6 +111,31 @@ export default async function StaffPage() {
         </Table>
       </div>
       <AddStaffForm />
+
+      <section className="space-y-4 rounded-2xl border border-black/[0.06] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+        <div>
+          <h2 className="font-bold">Names without an account</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Volunteers who help prepare or hand over orders but don&apos;t sign in. They show up in the Prepared by and Released by lists alongside staff.
+          </p>
+        </div>
+        {(handlers ?? []).length > 0 && (
+          <ul className="flex flex-wrap gap-2">
+            {(handlers ?? []).map((h) => (
+              <li key={h.id} className="flex items-center gap-1 rounded-full bg-secondary py-1 pr-1 pl-3 text-sm">
+                {h.name}
+                <form action={removeHandler}>
+                  <input type="hidden" name="id" value={h.id} />
+                  <SubmitButton variant="ghost" size="sm" className="h-7 rounded-full px-2 text-xs text-muted-foreground hover:text-destructive" confirm={`Remove ${h.name} from the list? Past orders keep their name.`}>
+                    Remove
+                  </SubmitButton>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+        <AddHandlerForm />
+      </section>
     </div>
   );
 }
