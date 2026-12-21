@@ -19,7 +19,8 @@ export default function Privacy() {
       </ul>
       <p>
         We don&apos;t collect card numbers or GCash login details, and we don&apos;t use advertising trackers. Your bag is saved only in
-        your own browser.
+        your own browser. We count visits with Cloudflare Web Analytics, which sets no cookies. It shows us totals such as page views,
+        country, device type and the site a visit came from, never your order or contact details.
       </p>
 
       <h2>Why we use it</h2>
@@ -36,7 +37,7 @@ export default function Privacy() {
       <h2>Who can see it</h2>
       <p>
         Only authorised SSG officers and staff who handle orders. We use trusted service providers to run the store: Supabase
-        (database and file storage), Resend (order emails) and Vercel (website hosting). They process data only on our behalf and
+        (database and file storage), Resend (order emails), Netlify (website hosting) and Cloudflare (visit counts). They process data only on our behalf and
         may store it outside the Philippines.
       </p>
 
