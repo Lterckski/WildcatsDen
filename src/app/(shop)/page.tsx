@@ -1,6 +1,6 @@
 import Image from "next/image";
-import Link from "next/link";
 import { ProductCard } from "@/components/product-card";
+import { SectionLink } from "@/components/section-link";
 import { SetupNeeded } from "@/components/setup-needed";
 import { getProducts } from "@/lib/catalog";
 import { byDesign } from "@/lib/format";
@@ -37,12 +37,12 @@ export default async function Home() {
               Official Den merch from our latest shoot. Order online, pay with GCash or cash, and pick it up at the SSG Office.
             </p>
             <div style={{ animationDelay: "300ms" }} className="rise mt-8 flex flex-wrap gap-3">
-              <Link href="#shop" className="press rounded-full bg-gold px-8 py-3.5 text-sm font-bold tracking-wide text-maroon-deep hover:bg-white hover:shadow-lg">
+              <SectionLink section="shop" className="press rounded-full bg-gold px-8 py-3.5 text-sm font-bold tracking-wide text-maroon-deep hover:bg-white hover:shadow-lg">
                 SHOP THE DROP
-              </Link>
-              <Link href="#how" className="press rounded-full border border-white/30 px-8 py-3.5 text-sm font-bold tracking-wide hover:bg-white/10">
+              </SectionLink>
+              <SectionLink section="how" className="press rounded-full border border-white/30 px-8 py-3.5 text-sm font-bold tracking-wide hover:bg-white/10">
                 HOW PICKUP WORKS
-              </Link>
+              </SectionLink>
             </div>
           </div>
           <div className="relative h-[420px] md:h-[540px]">
@@ -60,10 +60,10 @@ export default async function Home() {
       </section>
 
       {/* Category tiles */}
-      <section id="shop" className="mx-auto max-w-7xl px-4 pt-16 md:px-8">
+      <section id="shop" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-16 md:px-8">
         <div className="grid gap-4 sm:grid-cols-2">
           {categories.map((c) => (
-            <Link key={c} href={`#${c.toLowerCase()}`} className="group reveal relative block h-64 overflow-hidden rounded-2xl bg-maroon md:h-80">
+            <SectionLink key={c} section={c.toLowerCase()} className="group reveal relative block h-64 overflow-hidden rounded-2xl bg-maroon md:h-80">
               {cover(c) && (
                 <Image src={cover(c)!} alt="" fill sizes="(min-width: 640px) 50vw, 100vw" className="object-cover opacity-70 transition-[scale,opacity] duration-700 group-hover:scale-105 group-hover:opacity-90" />
               )}
@@ -72,7 +72,7 @@ export default async function Home() {
                 <h2 className="font-display text-5xl tracking-tight text-white md:text-6xl">{c.toUpperCase()}</h2>
                 <span className="rounded-full bg-gold px-4 py-2 text-xs font-bold text-maroon-deep transition-transform group-hover:translate-x-1">SHOP →</span>
               </div>
-            </Link>
+            </SectionLink>
           ))}
         </div>
       </section>
@@ -80,7 +80,7 @@ export default async function Home() {
       {/* Products by category */}
       <div className="mx-auto max-w-7xl px-4 md:px-8">
         {categories.map((c) => (
-          <section key={c} id={c.toLowerCase()} className="pt-16">
+          <section key={c} id={c.toLowerCase()} className="scroll-mt-20 pt-16">
             <div className="reveal mb-8 flex items-end justify-between gap-4">
               <h2 className="font-display text-5xl tracking-tight text-maroon md:text-6xl">{c.toUpperCase()}</h2>
               <p className="pb-2 text-sm text-muted-foreground">{byDesign(products.filter((p) => p.category === c)).length} designs</p>
@@ -94,7 +94,7 @@ export default async function Home() {
       </div>
 
       {/* How it works */}
-      <section id="how" className="mx-auto mt-24 max-w-7xl px-4 md:px-8">
+      <section id="how" className="mx-auto mt-24 max-w-7xl scroll-mt-20 px-4 md:px-8">
         <div className="rounded-3xl bg-maroon-deep p-8 text-white md:p-12">
           <h2 className="reveal font-display text-5xl tracking-tight md:text-6xl">HOW IT <span className="text-gold">WORKS</span></h2>
           <ol className="mt-10 grid gap-8 md:grid-cols-3">

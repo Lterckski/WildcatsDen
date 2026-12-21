@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CartProvider } from "@/components/cart";
 import { BagLink } from "@/components/bag-link";
 import { Logo } from "@/components/logo";
+import { SectionLink } from "@/components/section-link";
 import { PICKUP } from "@/lib/format";
 
 export default function ShopLayout({ children }: LayoutProps<"/">) {
@@ -15,12 +16,12 @@ export default function ShopLayout({ children }: LayoutProps<"/">) {
           <Link href="/" className="hover:opacity-80">
             <Logo tone="gold" className="h-11 md:h-12" />
           </Link>
-          <nav className="flex items-center gap-1 text-sm font-semibold">
+          <nav className="flex items-center gap-0.5 text-sm font-semibold sm:gap-1">
             {/* "Shop" hides on phones to make room for Check status; Tees and Bags cover the same sections. */}
-            {[["/#shop", "Shop", "hidden sm:block"], ["/#tees", "Tees", ""], ["/#bags", "Bags", ""]].map(([href, label, cls]) => (
-              <Link key={href} href={href} className={`rounded-full px-2.5 py-2 hover:bg-white/10 hover:text-gold sm:px-4 ${cls}`}>{label}</Link>
+            {[["shop", "Shop", "hidden sm:inline-flex"], ["tees", "Tees", "inline-flex"], ["bags", "Bags", "inline-flex"]].map(([section, label, cls]) => (
+              <SectionLink key={section} section={section} className={`${cls} min-h-11 items-center rounded-full px-3 py-2 hover:bg-white/10 hover:text-gold sm:px-4`}>{label}</SectionLink>
             ))}
-            <Link href="/status" className="rounded-full px-2.5 py-2 whitespace-nowrap hover:bg-white/10 hover:text-gold sm:px-4">
+            <Link href="/status" className="inline-flex min-h-11 items-center rounded-full px-3 py-2 whitespace-nowrap hover:bg-white/10 hover:text-gold sm:px-4">
               <span className="sm:hidden">Status</span>
               <span className="hidden sm:inline">Check status</span>
             </Link>

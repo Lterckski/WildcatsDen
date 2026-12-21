@@ -169,11 +169,17 @@
   button:not(:disabled):active, .press:active {
     scale: 0.96;
   }
-  a, button, label { -webkit-tap-highlight-color: transparent; }
+  a, button, label {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
 }
 
 @keyframes rise {
   from { opacity: 0; translate: 0 var(--rise-y); filter: blur(var(--rise-blur)); }
+}
+@keyframes reveal-rise {
+  from { opacity: 0; translate: 0 var(--rise-y); }
 }
 @keyframes settle {
   from { scale: var(--settle-scale); }
@@ -208,7 +214,7 @@
 }
 @utility reveal {
   @supports (animation-timeline: view()) {
-    animation: rise linear both;
+    animation: reveal-rise linear both;
     animation-timeline: view();
     animation-range: entry 0% entry 35%;
   }
