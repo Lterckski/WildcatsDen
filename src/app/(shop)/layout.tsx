@@ -3,6 +3,7 @@ import { CartProvider } from "@/components/cart";
 import { BagLink } from "@/components/bag-link";
 import { Logo } from "@/components/logo";
 import { SectionLink } from "@/components/section-link";
+import { VisitorAnalytics } from "@/components/visitor-analytics";
 import { PICKUP } from "@/lib/format";
 
 export default function ShopLayout({ children }: LayoutProps<"/">) {
@@ -57,6 +58,7 @@ export default function ShopLayout({ children }: LayoutProps<"/">) {
           <p className="mt-16 font-display text-[18vw] leading-none tracking-tight text-gold/15 select-none md:text-[12rem]" aria-hidden>WILDCATS</p>
         </div>
       </footer>
+      <VisitorAnalytics />
     </CartProvider>
   );
 }
