@@ -1,5 +1,4 @@
 import "server-only";
-import { createTransport, type Transporter } from "nodemailer";
 import { adminDb } from "./supabase/server";
 import { peso, PICKUP } from "./format";
 import type { Order, OrderItem } from "./types";
@@ -8,32 +7,29 @@ const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 const esc = (s: string | null | undefined) => (s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
-// Sent from the store's own Gmail (GMAIL_USER + a Google app password in GMAIL_APP_PASSWORD).
-let transport: Transporter | null = null;
-const mailer = () =>
-  (transport ??= createTransport({
-    service: "gmail",
-    auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, "") },
-  }));
-
-async function send(to: string | { bcc: string[] }, subject: string, body: string) {
-  const user = process.env.GMAIL_USER;
-  if (!user || !process.env.GMAIL_APP_PASSWORD) {
-    console.warn(`GMAIL_USER / GMAIL_APP_PASSWORD not set; skipped email "${subject}"`);
+// Sent by a Google Apps Script web app on the SSG Gmail (scripts/order-email.gs), so the account needs no app
+// password. EMAIL_SCRIPT_URL is its /exec address; EMAIL_SCRIPT_TOKEN is the shared secret it checks.
+async function send(to: string | string[], subject: string, body: string) {
+  const url = process.env.EMAIL_SCRIPT_URL;
+  const token = process.env.EMAIL_SCRIPT_TOKEN;
+  if (!url || !token) {
+    console.warn(`EMAIL_SCRIPT_URL / EMAIL_SCRIPT_TOKEN not set; skipped email "${subject}"`);
     return;
   }
   const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#1a1a1a">
     <div style="background:#7B2232;color:#FFD35C;padding:20px 24px;font-weight:800;letter-spacing:2px;font-size:18px">WILDCATS DEN</div>
     <div style="padding:24px;line-height:1.6">${body}</div></div>`;
   try {
-    await mailer().sendMail({
-      from: `Wildcats Den <${user}>`,
-      ...(typeof to === "string" ? { to } : { to: user, bcc: to.bcc }),
-      subject,
-      html,
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" }, // Apps Script reads the raw body; avoids a CORS preflight.
+      body: JSON.stringify({ token, to: Array.isArray(to) ? to.join(",") : to, subject, html }),
+      signal: AbortSignal.timeout(10_000), // a slow Google must not hold up checkout
     });
+    const out = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    if (!res.ok || !out.ok) throw new Error(out.error ?? `HTTP ${res.status}`);
   } catch (e) {
-    // An email failure must never undo an order or a status change, so it is only logged.
+    // An email failure (including Gmail's daily limit) must never undo an order or a status change, so it is only logged.
     console.error(`Email "${subject}" failed:`, e instanceof Error ? e.message : e);
   }
 }
@@ -87,7 +83,7 @@ export function sendClaimed(o: Order) {
   );
 }
 
-/** Tells every staff account about a new order (one email, staff in BCC). */
+/** Tells every staff account about a new order (one email to all of them). */
 export async function sendStaffNewOrder(o: Order, items: OrderItem[]) {
   const supabase = adminDb();
   const [{ data: profiles }, { data: users }] = await Promise.all([
@@ -95,14 +91,14 @@ export async function sendStaffNewOrder(o: Order, items: OrderItem[]) {
     supabase.auth.admin.listUsers({ perPage: 1000 }),
   ]);
   const ids = new Set((profiles ?? []).map((p) => p.id as string));
-  const bcc = (users?.users ?? []).filter((u) => ids.has(u.id) && u.email).map((u) => u.email!);
-  if (bcc.length === 0) return;
+  const staff = (users?.users ?? []).filter((u) => ids.has(u.id) && u.email).map((u) => u.email!);
+  if (staff.length === 0) return;
   const next =
     o.payment_method === "gcash"
       ? `GCash · reference ${esc(o.gcash_ref)}. Check the receipt and confirm the payment.`
       : "Cash on pickup. Prepare it and mark it ready.";
   return send(
-    { bcc },
+    staff,
     `New order ${o.code} · ${peso(o.total)} · ${o.payment_method === "gcash" ? "GCash to verify" : "Cash"}`,
     `<p><b>${esc(o.name)}</b> placed order <b>${o.code}</b>${o.cit_student ? " (CIT-U student)" : ""}.</p>${itemsTable(items, o.total)}<p>${next}</p><p><a href="${site}/admin/orders/${o.id}" style="color:#7B2232;font-weight:700">Open the order in admin</a></p>`,
   );

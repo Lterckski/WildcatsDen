@@ -54,7 +54,7 @@
 | Styling | **Tailwind CSS `4.3.3`** (`@tailwindcss/turbopack`) | Configured via `@theme inline` and `@utility` in `src/app/globals.css`. |
 | Components | **shadcn/ui (`base-nova`)** + **Lucide icons** | Built on **`@base-ui/react`** (NOT Radix UI). Keep this in mind when adding/editing components in `src/components/ui/`. |
 | Database / Auth / Storage | **Supabase** (`@supabase/ssr`, `@supabase/supabase-js`) | Uses new Supabase key names: `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_...`) and `SUPABASE_SECRET_KEY` (`sb_secret_...`). |
-| Email | **Gmail SMTP** via `nodemailer` (`src/lib/email.ts`) | Sent from the SSG Gmail in `GMAIL_USER` with a Google app password in `GMAIL_APP_PASSWORD`. Fails soft (logs, never rolls back an order or status change). Gmail allows roughly 500 emails a day. |
+| Email | **Google Apps Script web app** on the SSG Gmail (`scripts/order-email.gs`), called from `src/lib/email.ts` | `EMAIL_SCRIPT_URL` + `EMAIL_SCRIPT_TOKEN` in Netlify. No app password or 2-Step Verification needed. Free Gmail: about 100 recipients a day; past that, emails fail and are logged, orders keep working. |
 | Sheet mirror | `/api/sheet-export` + `scripts/sheet-sync.gs` | Google Sheet tabs "Website Orders" / "Website Stock" refresh every minute; edit stock in /admin, not the sheet. |
 | Hosting / Cron | **Vercel** (`vercel.json`) | Daily cron (`0 0 * * *`) hits `GET /api/keepalive` so Supabase free-tier does not pause after 7 days of inactivity. Note: Vercel Hobby is non-commercial; plan Pro for launch. |
 
@@ -181,10 +181,10 @@ supabase/tests/run.sh
 > Append a new entry at the top of this list at the end of each session.
 
 ### 2026-12-23 — order emails through Gmail
-- `src/lib/email.ts` now sends through the store's Gmail (nodemailer, `GMAIL_USER` + `GMAIL_APP_PASSWORD` in Netlify) instead of Resend.
+- `src/lib/email.ts` now posts each email to a Google Apps Script web app on the SSG Gmail (`scripts/order-email.gs`, `EMAIL_SCRIPT_URL` + `EMAIL_SCRIPT_TOKEN` in Netlify) instead of Resend. Chosen over an app password because the shared account has no 2-Step Verification. Budget: ~100 recipients a day; each order uses up to 4 customer emails plus 1 per staff account.
 - Customer emails at every stage: order received, GCash payment confirmed (new, from `verifyPayment`), ready for pickup, claimed (new, from `markClaimed`).
-- Staff email on every new order: one message to all staff accounts in BCC with the items, payment and an admin link (`sendStaffNewOrder`, from `placeOrder`).
-- Verification: tsc, eslint; a test send with a fake Gmail login reached Gmail, was refused, and was only logged (no error shown to the customer).
+- Staff email on every new order: one message to all staff accounts with the items, payment and an admin link (`sendStaffNewOrder`, from `placeOrder`).
+- Verification: tsc, eslint, build; sends with no script set, a wrong token, and an unreachable script all only log, and the page carries on.
 - Privacy Policy lists Google (Gmail) for order emails instead of Resend.
 
 ### 2026-12-23 — payment confirm window and size chart
