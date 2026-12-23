@@ -180,6 +180,11 @@ supabase/tests/run.sh
 
 > Append a new entry at the top of this list at the end of each session.
 
+### 2026-12-23 — staff email opens the order on any device
+- The staff "Open in admin" button links to `/admin/login?next=/admin/orders/<id>&access=<ADMIN_GATE_TOKEN>` (`staffLink()` in `src/lib/email.ts`). The access code is only ever added to staff emails, never customer ones.
+- `/admin/login` takes `next`; `signIn` redirects there, and an already signed-in staff member is sent straight on. `safeAdminPath()` (`src/lib/auth.ts`) only allows `/admin…` paths (no dots, no other sites, not the login page itself).
+- Trade-off agreed with the owner: anyone a staff email is forwarded to can reach the sign-in page, but still needs a staff account.
+
 ### 2026-12-23 — branded order emails
 - `src/lib/email.ts` `layout()`: every email (4 customer stages + staff new order) uses one table-and-inline-style layout matching the order page: logo header (`/logo-gold.png` from the site URL), maroon card with title and order ID, status pill, progress steps with times, items or total, an info box and a button.
 - Ready-for-pickup tells customers to go to the SSG Office (RTL102) and look for a CNL officer. RTL102 is the SSG Office; the rest of the site still says "SSG Office".

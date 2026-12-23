@@ -35,6 +35,17 @@ const getStaffSession = cache(async (): Promise<{ status: "anon" } | { status: "
   return { status: "ok", staff: { id: sub, email, full_name, role } };
 });
 
+/** Where to go after sign-in: only this site's own admin pages, never another site. */
+export function safeAdminPath(next: unknown): string {
+  return typeof next === "string" && /^\/admin(\/[\w\-/]*)?$/.test(next) && !next.startsWith("/admin/login") ? next : "/admin";
+}
+
+/** The signed-in staff member, if any, without redirecting. */
+export async function currentStaff(): Promise<Staff | null> {
+  const res = await getStaffSession();
+  return res.status === "ok" ? res.staff : null;
+}
+
 /** The signed-in staff member, or a redirect to the login page. Call it in every admin page and action. */
 export async function requireStaff(): Promise<Staff> {
   const res = await getStaffSession();

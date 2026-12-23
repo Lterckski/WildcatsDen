@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/logo";
 import { signIn, type FormState } from "../actions";
 
-export function LoginForm({ initialError }: { initialError?: string }) {
+export function LoginForm({ initialError, next }: { initialError?: string; next: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(
     signIn,
     initialError ? { error: initialError } : {},
@@ -23,6 +23,7 @@ export function LoginForm({ initialError }: { initialError?: string }) {
           <Logo className="h-14" />
           <p className="text-sm text-muted-foreground">Officer &amp; staff sign in</p>
         </div>
+        <input type="hidden" name="next" value={next} />
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
           <Input id="email" name="email" type="email" required autoComplete="username" className="h-11 rounded-xl" />
