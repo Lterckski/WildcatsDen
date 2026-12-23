@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { Check, Clock, Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/components/cart";
+import { SizeChart } from "@/components/size-chart";
 import { Swatch } from "@/components/swatch";
 import { availableStock, focus, fullName, LOW_STOCK_THRESHOLD, peso, PICKUP, priceRange } from "@/lib/format";
 import type { Product } from "@/lib/types";
@@ -155,10 +156,11 @@ export function ProductView({ product: initialProduct, colors }: { product: Prod
           </div>
         )}
 
-        <fieldset className="mt-8">
+        <fieldset className="relative mt-8">
           <legend className="mb-3 text-sm font-bold">
             Size{variant ? `: ${variant.size}` : ""}
           </legend>
+          {product.category === "Tees" && <SizeChart selected={variant?.size} className="absolute top-0 right-0" />}
           <div key={product.id} className="grid animate-in fade-in grid-cols-3 gap-2 duration-200">
             {product.variants.map((v) => {
               const vAvail = availableStock(v);
