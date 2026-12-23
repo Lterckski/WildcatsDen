@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { adminDb } from "@/lib/supabase/server";
-import { sendOrderPlaced } from "@/lib/email";
+import { sendOrderPlaced, sendStaffNewOrder } from "@/lib/email";
 import type { Order, OrderItem } from "@/lib/types";
 
 export type CheckoutState = { error?: string; values?: Record<string, string> };
@@ -90,7 +90,8 @@ export async function placeOrder(_: CheckoutState, form: FormData): Promise<Chec
     if (updated) order = updated as Order;
   }
   const { data: orderItems } = await supabase.from("order_items").select("*").eq("order_id", order.id);
-  await sendOrderPlaced(order, (orderItems ?? []) as OrderItem[]);
+  const placedItems = (orderItems ?? []) as OrderItem[];
+  await Promise.all([sendOrderPlaced(order, placedItems), sendStaffNewOrder(order, placedItems)]);
 
   revalidatePath("/", "layout");
   revalidatePath("/admin", "layout");

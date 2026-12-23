@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { invalidateStaffCache, requireAdmin, requireStaff } from "@/lib/auth";
-import { sendReadyForPickup } from "@/lib/email";
+import { sendClaimed, sendPaymentConfirmed, sendReadyForPickup } from "@/lib/email";
 import { adminDb, db } from "@/lib/supabase/server";
 import type { Order } from "@/lib/types";
 
@@ -55,7 +55,8 @@ async function updateOrder(id: string, patch: Partial<Order>) {
 export async function verifyPayment(form: FormData) {
   await requireStaff();
   const o = await getOrder(text(form, "id"));
-  if (o.payment_method === "gcash" && !o.paid_at && o.status !== "cancelled") await updateOrder(o.id, { paid_at: new Date().toISOString() });
+  if (o.payment_method !== "gcash" || o.paid_at || o.status === "cancelled") return;
+  await sendPaymentConfirmed(await updateOrder(o.id, { paid_at: new Date().toISOString() }));
 }
 
 /** The staff member picked in the handoff dialog; falls back to whoever is signed in. */
@@ -75,7 +76,10 @@ export async function markClaimed(form: FormData) {
   const id = text(form, "id");
   const { data, error } = await adminDb().rpc("claim_order", { p_order: id });
   if (error) throw error;
-  if (data) await adminDb().from("orders").update({ released_by: handledBy(form, me) }).eq("id", id);
+  if (data) {
+    const { data: claimed } = await adminDb().from("orders").update({ released_by: handledBy(form, me) }).eq("id", id).select().single();
+    if (claimed) await sendClaimed(claimed as Order);
+  }
   revalidatePath("/", "layout");
   revalidatePath("/admin", "layout");
 }
