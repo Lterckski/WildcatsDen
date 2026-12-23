@@ -180,6 +180,11 @@ supabase/tests/run.sh
 
 > Append a new entry at the top of this list at the end of each session.
 
+### 2026-12-23 — branded order emails
+- `src/lib/email.ts` `layout()`: every email (4 customer stages + staff new order) uses one table-and-inline-style layout matching the order page: logo header (`/logo-gold.png` from the site URL), maroon card with title and order ID, status pill, progress steps with times, items or total, an info box and a button.
+- Ready-for-pickup tells customers to go to the SSG Office (RTL102) and look for a CNL officer. RTL102 is the SSG Office; the rest of the site still says "SSG Office".
+- Checked rendered in Chrome at 640px and 375px for each email, including cash and GCash ready emails.
+
 ### 2026-12-23 — visitors on Sales reports
 - `src/lib/visitors.ts` reads Cloudflare Web Analytics through the GraphQL API (`rumPageloadEventsAdaptiveGroups`, account scope, last 30 days, cached 10 minutes) with `CF_ACCOUNT_ID` + `CF_ANALYTICS_API_TOKEN` (Account Analytics: Read; secret, server only).
 - `reports/visitors-card.tsx` on `/admin/reports`: visits, page views, pages per visit, visits per day, and top referrers, countries, devices and pages. Shows "Not connected yet" without the env vars and Cloudflare's error text if the query fails, so a wrong field name is easy to spot.
