@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 export const ORG = "[Supreme Student Government of Cebu Institute of Technology – University]";
 export const CONTACT_EMAIL = "[contact email]";
 export const DPO = "[Data Protection Officer name]";
-export const UPDATED = "November 28, 2026";
+export const UPDATED = "December 21, 2026";
 
 export function LegalPage({ title, children }: { title: string; children: ReactNode }) {
   return (

@@ -3,7 +3,8 @@ import { adminDb } from "@/lib/supabase/server";
 import type { Order, OrderItem } from "@/lib/types";
 import { OrderView } from "./order-view";
 
-export const metadata = { title: "Your order", robots: { index: false } };
+// referrer: other pages and sites must not see the order link as where a visit came from.
+export const metadata = { title: "Your order", robots: { index: false }, referrer: "strict-origin" as const };
 
 // The order id is a random UUID, so the link itself is the shopper's key to this page.
 export default async function OrderPage({ params, searchParams }: PageProps<"/orders/[id]">) {

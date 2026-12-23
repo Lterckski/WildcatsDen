@@ -9,7 +9,7 @@
 
 ## 1. Current Status Snapshot
 
-- **Last updated:** 2026-12-18
+- **Last updated:** 2026-12-21
 - **Active branch:** `feat/instant-pill-filtering` (off `main`, auto-deployed on Netlify at `https://wildcatsden.netlify.app` upon PR merge)
 - **Hosting & Keepalive:** Hosted on **Netlify Free** (`https://wildcatsden.netlify.app`) with a daily GitHub Actions cron (`.github/workflows/keepalive.yml`) pinging `/api/keepalive` so Supabase Free never pauses.
 - **Database (Supabase):** Live (`0001_init.sql`, `0002_grants.sql`, `0003_reserved_and_preorders.sql`, `0004_colorways.sql` applied; `0005_stock_batches.sql` ready to apply for Delivered Batches log; **`0006_handoff.sql` must be applied before deploying the Prepared by / Released by feature**). Real `On - Hand` tee counts (124 tees) and 30 unclaimed Google Form orders (2 Ready, 28 To prepare — 3 reserved + 27 pre-orders) are synced live.
@@ -180,18 +180,24 @@ supabase/tests/run.sh
 
 > Append a new entry at the top of this list at the end of each session.
 
-### 2026-12-18 — Claude (orders list)
+### 2026-12-21 — visitor counts
+- **Changes:** `src/components/visitor-analytics.tsx` loads Cloudflare Web Analytics (no cookies) on store pages only, never `/admin`. Off until `NEXT_PUBLIC_CF_ANALYTICS_TOKEN` is set in Netlify (needs a redeploy, since it is baked in at build time).
+- **Order links stay private:** `/orders/[id]` is a customer's key to their order, so order pages don't load the counter, `spa: false` skips in-site page changes, exit reports from order pages are dropped, and the order page sends only the site origin as referrer. Because of `spa: false`, page views count full page loads, not every click inside the store.
+- Privacy Policy now lists Cloudflare and Netlify (it said Vercel).
+- **Verification:** tsc, eslint, `next build`; captured the counter's outgoing reports in a browser for five routes in and out of an order page: none contained the order link.
+
+### 2026-12-18 — orders list
 - Handoff window left-aligns its text (it inherited the table cell's right alignment) (PR #12).
 - `/admin` Orders: clicking anywhere on an order row (desktop) or card (phone) opens it; its buttons, links and the handoff window keep their own behaviour.
 - The Google Form was closed; all new orders come through the website.
 
-### 2026-12-18 — Claude (Google Sheet live copy)
+### 2026-12-18 — Google Sheet live copy
 - **Goal:** Option 2 chosen by the user: the website admin is the source of truth and the "42nd WILDCATS ORDER TRACKER" Google Sheet gets a live copy.
 - **Changes:** `GET /api/sheet-export` (needs `Authorization: Bearer $SHEET_SYNC_TOKEN`, 404 otherwise) returns all orders (incl. prepared/released by) and per-size stock as sheet rows. `scripts/sheet-sync.gs` (paste into the sheet's Apps Script) pulls it every minute into two tabs, "Website Orders" and "Website Stock", overwriting only those tabs.
 - **Setup:** set `SHEET_SYNC_TOKEN` (long random value) in Netlify; in Apps Script set Script Properties `SITE_URL` + `SHEET_SYNC_TOKEN`, run `setup` once.
 - **Verification:** tsc, eslint; local feed returned 404 without the token and 30 orders / 44 stock rows with it.
 
-### 2026-12-18 — Claude
+### 2026-12-18
 - **Goal:** Record who prepared and released each order, let admins add helper names without accounts, add a customer "Check status" lookup, and make the post-checkout screen say "Order complete" with the order ID.
 - **Changes:**
   - `0006_handoff.sql`: `orders.prepared_by` / `orders.released_by` (text) and a `handlers` table (names without logins; staff read, admins manage).
