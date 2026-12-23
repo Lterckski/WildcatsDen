@@ -84,6 +84,17 @@ export async function markClaimed(form: FormData) {
   revalidatePath("/admin", "layout");
 }
 
+/** Admins only: moves an order back one step (see step_back_order in 0007). Sends no email; redoing the step does. */
+export async function stepBackOrder(form: FormData) {
+  const me = await requireAdmin();
+  const reason = text(form, "reason");
+  if (reason.length < 3) return;
+  const { error } = await adminDb().rpc("step_back_order", { p_order: text(form, "id"), p_reason: reason.slice(0, 300), p_by: me.full_name || me.email });
+  if (error) throw error;
+  revalidatePath("/", "layout");
+  revalidatePath("/admin", "layout");
+}
+
 export async function cancelOrder(form: FormData) {
   const me = await requireStaff();
   const { error } = await adminDb().rpc("cancel_order", { p_order: text(form, "id"), p_reason: `Cancelled by ${me.full_name || me.email}` });
