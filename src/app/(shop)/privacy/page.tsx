@@ -37,7 +37,7 @@ export default function Privacy() {
       <h2>Who can see it</h2>
       <p>
         Only authorised SSG officers and staff who handle orders. We use trusted service providers to run the store: Supabase
-        (database and file storage), Resend (order emails), Netlify (website hosting) and Cloudflare (visit counts). They process data only on our behalf and
+        (database and file storage), Google (Gmail, for order emails), Netlify (website hosting) and Cloudflare (visit counts). They process data only on our behalf and
         may store it outside the Philippines.
       </p>
 

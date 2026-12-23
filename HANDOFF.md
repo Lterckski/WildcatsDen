@@ -185,7 +185,7 @@ supabase/tests/run.sh
 - Customer emails at every stage: order received, GCash payment confirmed (new, from `verifyPayment`), ready for pickup, claimed (new, from `markClaimed`).
 - Staff email on every new order: one message to all staff accounts in BCC with the items, payment and an admin link (`sendStaffNewOrder`, from `placeOrder`).
 - Verification: tsc, eslint; a test send with a fake Gmail login reached Gmail, was refused, and was only logged (no error shown to the customer).
-- Follow-up: the Privacy Policy still names Resend; change it to Gmail/Google once PR #14 (which edits the same sentence) is merged.
+- Privacy Policy lists Google (Gmail) for order emails instead of Resend.
 
 ### 2026-12-23 — payment confirm window and size chart
 - `/admin/orders/[id]`: **Confirm GCash payment** opens the same confirm window as Mark ready / Release (`handoff-button.tsx`, new `kind="payment"`, no staff picker) with the items, total and a reminder to match the amount and reference.
