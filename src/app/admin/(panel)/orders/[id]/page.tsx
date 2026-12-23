@@ -245,7 +245,7 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
               Cancel order
             </SubmitButton>
           </form>
-          {stepBack && <StepBackButton id={o.id} code={o.code} {...stepBack} action={stepBackOrder} />}
+          {stepBack && <StepBackButton id={o.id} code={o.code} {...stepBack} action={stepBackOrder} className="sm:ml-auto" />}
         </div>
       )}
     </div>

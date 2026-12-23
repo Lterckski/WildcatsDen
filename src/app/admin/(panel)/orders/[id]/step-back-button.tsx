@@ -23,6 +23,7 @@ export function StepBackButton({
   effect,
   redo,
   action,
+  className = "",
 }: {
   id: string;
   code: string;
@@ -31,11 +32,12 @@ export function StepBackButton({
   effect: string;
   redo: string;
   action: (form: FormData) => Promise<void>;
+  className?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   return (
     <>
-      <Button type="button" variant="outline" className="h-11 w-full rounded-xl px-5 font-semibold sm:w-auto" onClick={() => dialog.current?.showModal()}>
+      <Button type="button" variant="outline" className={`h-11 w-full rounded-xl px-5 font-semibold sm:w-auto ${className}`} onClick={() => dialog.current?.showModal()}>
         <Undo2 className="size-4" /> Move back to {to}
       </Button>
       <dialog
@@ -60,7 +62,10 @@ export function StepBackButton({
               <div>
                 <h2 id={`stepback-${id}`} className="text-lg font-extrabold tracking-tight">Move back a step</h2>
                 <p className="text-sm text-muted-foreground">
-                  <span className="font-mono font-bold text-maroon">{code}</span> · {from} → <b className="text-foreground">{to}</b>
+                  <span className="font-mono font-bold text-maroon">{code}</span>
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {from} → <b className="text-foreground">{to}</b>
                 </p>
               </div>
             </div>
