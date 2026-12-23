@@ -180,6 +180,10 @@ supabase/tests/run.sh
 
 > Append a new entry at the top of this list at the end of each session.
 
+### 2026-12-23 — size chart link fix
+- The "Size chart" link was absolutely positioned inside the size `<fieldset>`, and the legend's special layout put it on top of the M button. The visible "Size: …" line is now a normal flex row with the link on the right; the legend is screen-reader only.
+- Verified on all 7 tee pages at 1280px and 375px with a size selected: the link never overlaps a size button and sits on the Size line.
+
 ### 2026-12-23 — order sorting
 - `/admin` Orders: a "Newest first / Oldest first" button beside search sorts every tab by the date placed. Until it's pressed, queues show oldest first and Claimed / Cancelled / All show newest first, as before.
 
