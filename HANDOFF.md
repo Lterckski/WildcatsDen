@@ -180,6 +180,11 @@ supabase/tests/run.sh
 
 > Append a new entry at the top of this list at the end of each session.
 
+### 2026-12-23 — payment confirm window and size chart
+- `/admin/orders/[id]`: **Confirm GCash payment** opens the same confirm window as Mark ready / Release (`handoff-button.tsx`, new `kind="payment"`, no staff picker) with the items, total and a reminder to match the amount and reference.
+- Tee product pages: **Size chart** link next to "Size" (`src/components/size-chart.tsx`). Opens a dialog with a measurement diagram and the official measurements (inches, plus cm), highlighting the size picked. 2XL on the site = XXL on the chart.
+- Verification: tsc, eslint; screenshots of the chart (desktop and phone, no sideways scroll), the payment window, and that tote pages show no chart.
+
 ### 2026-12-21 — visitor counts
 - **Changes:** `src/components/visitor-analytics.tsx` loads Cloudflare Web Analytics (no cookies) on store pages only, never `/admin`. Off until `NEXT_PUBLIC_CF_ANALYTICS_TOKEN` is set in Netlify (needs a redeploy, since it is baked in at build time).
 - **Order links stay private:** `/orders/[id]` is a customer's key to their order, so order pages don't load the counter, `spa: false` skips in-site page changes, exit reports from order pages are dropped, and the order page sends only the site origin as referrer. Because of `spa: false`, page views count full page loads, not every click inside the store.

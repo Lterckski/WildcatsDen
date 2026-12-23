@@ -2,16 +2,18 @@
 
 import { useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { PackageCheck, UserRound, X } from "lucide-react";
+import { PackageCheck, UserRound, Wallet, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { peso } from "@/lib/format";
 import type { Order, OrderItem } from "@/lib/types";
 
-type Kind = "prepared" | "released";
+type Kind = "prepared" | "released" | "payment";
 
-const COPY: Record<Kind, { title: string; who: string; confirm: string }> = {
+// `who` adds the required staff picker; the payment check needs none.
+const COPY: Record<Kind, { title: string; who?: string; confirm: string }> = {
   prepared: { title: "Mark ready for pickup", who: "Prepared by", confirm: "Confirm · mark ready" },
   released: { title: "Release & mark claimed", who: "Released by", confirm: "Confirm · release" },
+  payment: { title: "Confirm GCash payment", confirm: "Confirm · payment received" },
 };
 
 function Confirm({ children }: { children: React.ReactNode }) {
@@ -23,12 +25,12 @@ function Confirm({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Opens a confirm sheet with the order summary and a required staff picker, then runs the action. */
+/** Opens a confirm sheet with the order summary (and a staff picker for handoffs), then runs the action. */
 export function HandoffButton({
   kind,
   order,
-  names,
-  me,
+  names = [],
+  me = "",
   action,
   className,
   children,
@@ -36,8 +38,8 @@ export function HandoffButton({
 }: {
   kind: Kind;
   order: Pick<Order, "id" | "code" | "name" | "total"> & { order_items?: OrderItem[] };
-  names: string[];
-  me: string;
+  names?: string[];
+  me?: string;
   action: (form: FormData) => Promise<void>;
   className?: string;
   children: React.ReactNode;
@@ -69,7 +71,7 @@ export function HandoffButton({
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
               <span className="flex size-10 items-center justify-center rounded-xl bg-maroon/10 text-maroon">
-                <PackageCheck className="size-5" />
+                {kind === "payment" ? <Wallet className="size-5" /> : <PackageCheck className="size-5" />}
               </span>
               <div>
                 <h2 id={`handoff-${order.id}-${kind}`} className="text-lg font-extrabold tracking-tight">{copy.title}</h2>
@@ -100,6 +102,7 @@ export function HandoffButton({
             </ul>
           )}
 
+          {copy.who && (
           <label className="block space-y-2">
             <span className="flex items-center gap-1.5 text-sm font-semibold">
               <UserRound className="size-4 text-muted-foreground" /> {copy.who}
@@ -117,6 +120,7 @@ export function HandoffButton({
               ))}
             </select>
           </label>
+          )}
 
           {note && <p className="rounded-xl bg-secondary px-3.5 py-2.5 text-xs text-muted-foreground">{note}</p>}
 
