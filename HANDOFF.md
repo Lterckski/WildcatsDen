@@ -54,7 +54,7 @@
 | Styling | **Tailwind CSS `4.3.3`** (`@tailwindcss/turbopack`) | Configured via `@theme inline` and `@utility` in `src/app/globals.css`. |
 | Components | **shadcn/ui (`base-nova`)** + **Lucide icons** | Built on **`@base-ui/react`** (NOT Radix UI). Keep this in mind when adding/editing components in `src/components/ui/`. |
 | Database / Auth / Storage | **Supabase** (`@supabase/ssr`, `@supabase/supabase-js`) | Uses new Supabase key names: `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_...`) and `SUPABASE_SECRET_KEY` (`sb_secret_...`). |
-| Email | **Resend** (raw `fetch` in `src/lib/email.ts`) | Fails soft (logs error, never rolls back orders). Without a verified domain, Resend only delivers to the account owner's email. |
+| Email | **Gmail SMTP** via `nodemailer` (`src/lib/email.ts`) | Sent from the SSG Gmail in `GMAIL_USER` with a Google app password in `GMAIL_APP_PASSWORD`. Fails soft (logs, never rolls back an order or status change). Gmail allows roughly 500 emails a day. |
 | Sheet mirror | `/api/sheet-export` + `scripts/sheet-sync.gs` | Google Sheet tabs "Website Orders" / "Website Stock" refresh every minute; edit stock in /admin, not the sheet. |
 | Hosting / Cron | **Vercel** (`vercel.json`) | Daily cron (`0 0 * * *`) hits `GET /api/keepalive` so Supabase free-tier does not pause after 7 days of inactivity. Note: Vercel Hobby is non-commercial; plan Pro for launch. |
 
@@ -179,6 +179,13 @@ supabase/tests/run.sh
 ## 9. Session Log
 
 > Append a new entry at the top of this list at the end of each session.
+
+### 2026-12-23 — order emails through Gmail
+- `src/lib/email.ts` now sends through the store's Gmail (nodemailer, `GMAIL_USER` + `GMAIL_APP_PASSWORD` in Netlify) instead of Resend.
+- Customer emails at every stage: order received, GCash payment confirmed (new, from `verifyPayment`), ready for pickup, claimed (new, from `markClaimed`).
+- Staff email on every new order: one message to all staff accounts in BCC with the items, payment and an admin link (`sendStaffNewOrder`, from `placeOrder`).
+- Verification: tsc, eslint; a test send with a fake Gmail login reached Gmail, was refused, and was only logged (no error shown to the customer).
+- Follow-up: the Privacy Policy still names Resend; change it to Gmail/Google once PR #14 (which edits the same sentence) is merged.
 
 ### 2026-12-23 — payment confirm window and size chart
 - `/admin/orders/[id]`: **Confirm GCash payment** opens the same confirm window as Mark ready / Release (`handoff-button.tsx`, new `kind="payment"`, no staff picker) with the items, total and a reminder to match the amount and reference.
