@@ -180,6 +180,13 @@ supabase/tests/run.sh
 
 > Append a new entry at the top of this list at the end of each session.
 
+### 2026-12-23 — move an order back a step (admins)
+- Migration `0007_order_step_back.sql`: `order_reverts` log table (staff read) and `step_back_order(order, reason, by)` (service role only). One step back: claimed → ready (stock and reservation, or pre-order count, restored; a cash payment is undone), ready → to prepare (clears ready_at and prepared_by), GCash paid → to verify (clears paid_at, so sales drop until confirmed again). Cancelled orders are refused.
+- `stepBackOrder` in `src/app/admin/actions.ts` uses `requireAdmin()`. `orders/[id]/step-back-button.tsx` is a confirm dialog with a required reason. The order page lists "Moved back" entries (who, when, why).
+- Moving back sends no email; redoing the step sends that step's email again.
+- Tested locally against all migrations: each step, stock and reservation restored, cash payment undone, cancelled refused, 4 log rows.
+- On 2026-12-23, order 4C575B's payment confirmation was cleared by hand (paid_at was 12:48 UTC) so its payment email could be sent.
+
 ### 2026-12-23 — branded order emails
 - `src/lib/email.ts` `layout()`: every email (4 customer stages + staff new order) uses one table-and-inline-style layout matching the order page: logo header (`/logo-gold.png` from the site URL), maroon card with title and order ID, status pill, progress steps with times, items or total, an info box and a button.
 - Ready-for-pickup tells customers to go to the SSG Office (RTL102) and look for a CNL officer. RTL102 is the SSG Office; the rest of the site still says "SSG Office".
