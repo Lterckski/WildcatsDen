@@ -174,12 +174,15 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
       {open && (
         <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-3">
           {o.payment_method === "gcash" && !o.paid_at && (
-            <form action={verifyPayment} className="w-full sm:w-auto">
-              <input type="hidden" name="id" value={o.id} />
-              <SubmitButton confirm={`Confirm you received ${peso(o.total)} with reference ${o.gcash_ref}?`} className="h-11 w-full rounded-xl px-5 font-semibold sm:w-auto">
-                Confirm GCash payment
-              </SubmitButton>
-            </form>
+            <HandoffButton
+              kind="payment"
+              order={o}
+              action={verifyPayment}
+              className="h-11 w-full rounded-xl px-5 font-semibold sm:w-auto"
+              note={`Only confirm if the receipt shows ${peso(o.total)} received with reference ${o.gcash_ref ?? "(none given)"}.`}
+            >
+              Confirm GCash payment
+            </HandoffButton>
           )}
           {o.status === "pending" && (o.payment_method === "cash" || o.paid_at) && (
             <HandoffButton kind="prepared" order={o} names={names} me={me.full_name} action={markReady} className="h-11 w-full rounded-xl px-5 font-semibold sm:w-auto" note="The customer gets a ready-for-pickup email.">
