@@ -156,11 +156,15 @@ export function ProductView({ product: initialProduct, colors }: { product: Prod
           </div>
         )}
 
-        <fieldset className="relative mt-8">
-          <legend className="mb-3 text-sm font-bold">
-            Size{variant ? `: ${variant.size}` : ""}
-          </legend>
-          {product.category === "Tees" && <SizeChart selected={variant?.size} className="absolute top-0 right-0" />}
+        <fieldset className="mt-8">
+          {/* Legend stays hidden: browsers position a fieldset legend specially, so the visible row is a normal flex line. */}
+          <legend className="sr-only">Size</legend>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <p className="text-sm font-bold" aria-hidden>
+              Size{variant ? `: ${variant.size}` : ""}
+            </p>
+            {product.category === "Tees" && <SizeChart selected={variant?.size} />}
+          </div>
           <div key={product.id} className="grid animate-in fade-in grid-cols-3 gap-2 duration-200">
             {product.variants.map((v) => {
               const vAvail = availableStock(v);
