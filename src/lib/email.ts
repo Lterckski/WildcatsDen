@@ -3,7 +3,8 @@ import { adminDb } from "./supabase/server";
 import { peso, PICKUP } from "./format";
 import type { Order, OrderItem } from "./types";
 
-const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+// Links in emails. Falls back to the live address so a missing setting can't send customers to localhost.
+const site = (process.env.NEXT_PUBLIC_SITE_URL || (process.env.NODE_ENV === "production" ? "https://wildcatsden.netlify.app" : "http://localhost:3000")).replace(/\/$/, "");
 
 const esc = (s: string | null | undefined) => (s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
