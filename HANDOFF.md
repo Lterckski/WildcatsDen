@@ -180,6 +180,9 @@ supabase/tests/run.sh
 
 > Append a new entry at the top of this list at the end of each session.
 
+### 2026-12-23 — order sorting
+- `/admin` Orders: a "Newest first / Oldest first" button beside search sorts every tab by the date placed. Until it's pressed, queues show oldest first and Claimed / Cancelled / All show newest first, as before.
+
 ### 2026-12-23 — order emails through Gmail
 - `src/lib/email.ts` now posts each email to a Google Apps Script web app on the SSG Gmail (`scripts/order-email.gs`, `EMAIL_SCRIPT_URL` + `EMAIL_SCRIPT_TOKEN` in Netlify) instead of Resend. Chosen over an app password because the shared account has no 2-Step Verification. Budget: ~100 recipients a day; each order uses up to 4 customer emails plus 1 per staff account.
 - Customer emails at every stage: order received, GCash payment confirmed (new, from `verifyPayment`), ready for pickup, claimed (new, from `markClaimed`).
