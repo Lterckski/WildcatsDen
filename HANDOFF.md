@@ -180,6 +180,11 @@ supabase/tests/run.sh
 
 > Append a new entry at the top of this list at the end of each session.
 
+### 2026-12-23 — staff email opens the order on any device
+- The staff "Open in admin" button links to `/admin/login?next=/admin/orders/<id>&access=<ADMIN_GATE_TOKEN>` (`staffLink()` in `src/lib/email.ts`). The access code is only ever added to staff emails, never customer ones.
+- `/admin/login` takes `next`; `signIn` redirects there, and an already signed-in staff member is sent straight on. `safeAdminPath()` (`src/lib/auth.ts`) only allows `/admin…` paths (no dots, no other sites, not the login page itself).
+- Trade-off agreed with the owner: anyone a staff email is forwarded to can reach the sign-in page, but still needs a staff account.
+
 ### 2026-12-23 — move an order back a step (admins)
 - Migration `0007_order_step_back.sql`: `order_reverts` log table (staff read) and `step_back_order(order, reason, by)` (service role only). One step back: claimed → ready (stock and reservation, or pre-order count, restored; a cash payment is undone), ready → to prepare (clears ready_at and prepared_by), GCash paid → to verify (clears paid_at, so sales drop until confirmed again). Cancelled orders are refused.
 - `stepBackOrder` in `src/app/admin/actions.ts` uses `requireAdmin()`. `orders/[id]/step-back-button.tsx` is a confirm dialog with a required reason. The order page lists "Moved back" entries (who, when, why).

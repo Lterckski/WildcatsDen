@@ -206,6 +206,15 @@ export function sendClaimed(o: Order) {
 
 // ---------- Staff email ----------
 
+/** A sign-in link that works on a device that has never opened the admin invite link, then opens `path`.
+ * Carries the admin access code, so it is used only in emails to staff accounts, never to customers. */
+function staffLink(path: string) {
+  const q = new URLSearchParams({ next: path });
+  const gate = process.env.ADMIN_GATE_TOKEN?.trim();
+  if (gate) q.set("access", gate);
+  return `${site}/admin/login?${q}`;
+}
+
 /** Tells every staff account about a new order (one email to all of them). */
 export async function sendStaffNewOrder(o: Order, items: OrderItem[]) {
   const supabase = adminDb();
@@ -236,7 +245,7 @@ export async function sendStaffNewOrder(o: Order, items: OrderItem[]) {
         ["Contact", `${esc(o.email)} · ${esc(o.phone)}`],
         ["Payment", gcash ? `GCash · reference ${esc(o.gcash_ref)}` : "Cash on pickup"],
       ],
-      button: { href: `${site}/admin/orders/${o.id}`, label: "OPEN IN ADMIN" },
+      button: { href: staffLink(`/admin/orders/${o.id}`), label: "OPEN IN ADMIN" },
     }),
   );
 }
