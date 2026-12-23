@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { invalidateStaffCache, requireAdmin, requireStaff } from "@/lib/auth";
+import { invalidateStaffCache, requireAdmin, requireStaff, safeAdminPath } from "@/lib/auth";
 import { sendClaimed, sendPaymentConfirmed, sendReadyForPickup } from "@/lib/email";
 import { adminDb, db } from "@/lib/supabase/server";
 import type { Order } from "@/lib/types";
@@ -17,7 +17,7 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   const supabase = await db();
   const { error } = await supabase.auth.signInWithPassword({ email: text(form, "email"), password: text(form, "password") });
   if (error) return { error: "Wrong email or password." };
-  redirect("/admin");
+  redirect(safeAdminPath(form.get("next")));
 }
 
 export async function signOut() {
