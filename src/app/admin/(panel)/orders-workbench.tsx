@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
-import { AlertCircle, CheckCircle2, Package, Search, Wallet, X } from "lucide-react";
+import { AlertCircle, ArrowDownWideNarrow, ArrowUpNarrowWide, CheckCircle2, Package, Search, Wallet, X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -166,13 +166,15 @@ export function OrdersWorkbench({
     return c;
   }, [orders]);
 
+  // Queues default to oldest first (serve in order), history tabs to newest first, until staff pick a sort.
+  const [sort, setSort] = useState<"newest" | "oldest" | null>(null);
+  const asc = sort ? sort === "oldest" : tab !== "claimed" && tab !== "cancelled" && tab !== "all";
   const filtered = useMemo(() => {
     const q = query.trim();
-    const asc = tab !== "claimed" && tab !== "cancelled" && tab !== "all";
     return orders
       .filter((o) => matchesTab(o, tab) && matchesQuery(o, q))
       .sort((a, b) => (asc ? a.created_at.localeCompare(b.created_at) : b.created_at.localeCompare(a.created_at)));
-  }, [orders, tab, query]);
+  }, [orders, tab, query, asc]);
 
   const selectTab = (next: Tab, scroll = false) => {
     setTab(next);
@@ -310,6 +312,16 @@ export function OrdersWorkbench({
           ))}
         </nav>
 
+        <div className="flex w-full gap-2 lg:w-auto">
+        <button
+          type="button"
+          onClick={() => setSort(asc ? "newest" : "oldest")}
+          aria-label={`Sorted by date placed, ${asc ? "oldest" : "newest"} first. Switch to ${asc ? "newest" : "oldest"} first.`}
+          className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-black/[0.08] bg-white px-3 text-sm font-medium hover:border-maroon/30 hover:text-maroon"
+        >
+          {asc ? <ArrowUpNarrowWide className="size-4" /> : <ArrowDownWideNarrow className="size-4" />}
+          {asc ? "Oldest first" : "Newest first"}
+        </button>
         <div className="relative flex w-full items-center lg:w-80">
           <Search className="pointer-events-none absolute left-3 size-4 text-muted-foreground" />
           <Input
@@ -329,6 +341,7 @@ export function OrdersWorkbench({
               <X className="size-3.5" />
             </button>
           )}
+        </div>
         </div>
       </div>
 
