@@ -5,7 +5,8 @@ import { requireStaff } from "@/lib/auth";
 import { adminDb, db } from "@/lib/supabase/server";
 import { autoCancelInfo, dateTime, peso, statusLabel } from "@/lib/format";
 import type { Order, OrderItem } from "@/lib/types";
-import { cancelOrder, handlerNames, markClaimed, markReady, verifyPayment } from "../../../actions";
+import { cancelOrder, handlerNames, markClaimed, markReady, stepBackOrder, verifyPayment } from "../../../actions";
+import { StepBackButton } from "./step-back-button";
 import { HandoffButton } from "../../handoff-button";
 
 export default async function AdminOrderPage({ params }: PageProps<"/admin/orders/[id]">) {
@@ -21,6 +22,18 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
       ? (await adminDb().storage.from("receipts").createSignedUrl(o.receipt_path, 600)).data?.signedUrl
       : null;
   const open = o.status === "pending" || o.status === "ready";
+  const { data: reverts } = await (await db()).from("order_reverts").select("*").eq("order_id", o.id).order("created_at");
+  // The one step an admin can undo, matching step_back_order in migration 0007.
+  const stepBack =
+    me.role !== "admin"
+      ? null
+      : o.status === "claimed"
+        ? { from: "Claimed", to: "Ready for pickup", effect: "The items go back on the shelf count and are reserved for this order again." + (o.payment_method === "cash" ? " The cash payment is undone too." : ""), redo: "Releasing it again sends the claimed email again." }
+        : o.status === "ready"
+          ? { from: "Ready for pickup", to: "To prepare", effect: "The order goes back to the To prepare list. Stock stays reserved.", redo: "Marking it ready again sends the ready-for-pickup email again." }
+          : o.status === "pending" && o.payment_method === "gcash" && o.paid_at
+            ? { from: "Payment confirmed", to: "GCash to verify", effect: "The payment is no longer counted in sales until it is confirmed again.", redo: "Confirming the payment again sends the payment email again." }
+            : null;
   const expiry = autoCancelInfo(o);
   const hasPreorder = o.order_items.some((i) => i.is_preorder);
 
@@ -171,6 +184,30 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
         </ul>
       </section>
 
+      {reverts && reverts.length > 0 && (
+        <section className="rounded-2xl border border-black/[0.06] bg-white p-6 text-sm shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+          <h2 className="mb-3 font-bold">Moved back</h2>
+          <ul className="space-y-2.5">
+            {reverts.map((r) => (
+              <li key={r.id}>
+                <p className="font-medium">
+                  {r.from_step} → {r.to_step}
+                </p>
+                <p className="text-muted-foreground">
+                  {r.by_name} · {dateTime(r.created_at)} · “{r.reason}”
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {stepBack && !open && (
+        <div>
+          <StepBackButton id={o.id} code={o.code} {...stepBack} action={stepBackOrder} />
+        </div>
+      )}
+
       {open && (
         <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-3">
           {o.payment_method === "gcash" && !o.paid_at && (
@@ -208,6 +245,7 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
               Cancel order
             </SubmitButton>
           </form>
+          {stepBack && <StepBackButton id={o.id} code={o.code} {...stepBack} action={stepBackOrder} className="sm:ml-auto" />}
         </div>
       )}
     </div>
