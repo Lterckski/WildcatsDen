@@ -1,7 +1,9 @@
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/supabase/server";
 import { manilaDay } from "@/lib/format";
+import { getVisitorStats } from "@/lib/visitors";
 import { ReportsWorkbench, type PaidOrder } from "./reports-workbench";
+import { VisitorsCard } from "./visitors-card";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -17,7 +19,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
   const supabase = await db();
 
   // Fetch all paid orders once so switching presets (Today / 7d / Month / All time) or date inputs is instant (0ms).
-  const [{ data }, { data: openUnpaid }] = await Promise.all([
+  const [{ data }, { data: openUnpaid }, visitors] = await Promise.all([
     supabase
       .from("orders")
       .select("*, order_items(*)")
@@ -29,6 +31,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
       .select("total")
       .in("status", ["pending", "ready"])
       .is("paid_at", null),
+    getVisitorStats(),
   ]);
 
   const allPaidOrders = (data ?? []) as PaidOrder[];
@@ -36,6 +39,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
   const unpaidTotal = (openUnpaid ?? []).reduce((n, o) => n + (o.total as number), 0);
 
   return (
+    <div className="space-y-6">
     <ReportsWorkbench
       allPaidOrders={allPaidOrders}
       unpaidCount={unpaidCount}
@@ -46,5 +50,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
       sevenDaysAgo={sevenDaysAgo}
       monthStart={monthStart}
     />
+    <VisitorsCard stats={visitors} />
+    </div>
   );
 }

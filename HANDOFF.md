@@ -180,6 +180,12 @@ supabase/tests/run.sh
 
 > Append a new entry at the top of this list at the end of each session.
 
+### 2026-12-23 — visitors on Sales reports
+- `src/lib/visitors.ts` reads Cloudflare Web Analytics through the GraphQL API (`rumPageloadEventsAdaptiveGroups`, account scope, last 30 days, cached 10 minutes) with `CF_ACCOUNT_ID` + `CF_ANALYTICS_API_TOKEN` (Account Analytics: Read; secret, server only).
+- `reports/visitors-card.tsx` on `/admin/reports`: visits, page views, pages per visit, visits per day, and top referrers, countries, devices and pages. Shows "Not connected yet" without the env vars and Cloudflare's error text if the query fails, so a wrong field name is easy to spot.
+- No `siteTag` filter: the account has one site. Add one if more sites are added to the same Cloudflare account.
+- Not yet checked against the live Cloudflare API (needs the token); checked with sample data, the error state and the off state at desktop and phone width.
+
 ### 2026-12-23 — size chart link fix
 - The "Size chart" link was absolutely positioned inside the size `<fieldset>`, and the legend's special layout put it on top of the M button. The visible "Size: …" line is now a normal flex row with the link on the right; the legend is screen-reader only.
 - Verified on all 7 tee pages at 1280px and 375px with a size selected: the link never overlaps a size button and sits on the Size line.
