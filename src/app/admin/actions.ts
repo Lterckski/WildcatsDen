@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { invalidateStaffCache, requireAdmin, requireStaff, safeAdminPath } from "@/lib/auth";
 import { sendClaimed, sendPaymentConfirmed, sendReadyForPickup } from "@/lib/email";
@@ -56,7 +57,8 @@ export async function verifyPayment(form: FormData) {
   await requireStaff();
   const o = await getOrder(text(form, "id"));
   if (o.payment_method !== "gcash" || o.paid_at || o.status === "cancelled") return;
-  await sendPaymentConfirmed(await updateOrder(o.id, { paid_at: new Date().toISOString() }));
+  const paid = await updateOrder(o.id, { paid_at: new Date().toISOString() });
+  after(() => sendPaymentConfirmed(paid)); // emails never hold up the admin screen
 }
 
 /** The staff member picked in the handoff dialog; falls back to whoever is signed in. */
@@ -68,7 +70,7 @@ export async function markReady(form: FormData) {
   const o = await getOrder(text(form, "id"));
   if (o.status !== "pending" || (o.payment_method === "gcash" && !o.paid_at)) return;
   const updated = await updateOrder(o.id, { status: "ready", ready_at: new Date().toISOString(), prepared_by: handledBy(form, me) });
-  await sendReadyForPickup(updated);
+  after(() => sendReadyForPickup(updated));
 }
 
 export async function markClaimed(form: FormData) {
@@ -78,7 +80,7 @@ export async function markClaimed(form: FormData) {
   if (error) throw error;
   if (data) {
     const { data: claimed } = await adminDb().from("orders").update({ released_by: handledBy(form, me) }).eq("id", id).select().single();
-    if (claimed) await sendClaimed(claimed as Order);
+    if (claimed) after(() => sendClaimed(claimed as Order));
   }
   revalidatePath("/", "layout");
   revalidatePath("/admin", "layout");
