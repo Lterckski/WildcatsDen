@@ -13,6 +13,10 @@ const LOOKBOOK = [
   "/products/wildcats-1946-white-2.webp",
 ];
 
+// Built once and refreshed at most every minute (and right away after orders or stock edits),
+// so taps don't wait for the server.
+export const revalidate = 60;
+
 export default async function Home() {
   if (!supabaseReady) return <SetupNeeded />;
   const products = await getProducts();
