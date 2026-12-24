@@ -25,6 +25,12 @@ export async function db() {
   });
 }
 
+/** Anonymous, cookie-free reads (row-level security applies). Lets store pages be built once and cached
+ * instead of rendered on every tap. */
+export function publicDb() {
+  return createClient(url, publishable, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
 /** Bypasses row-level security. Server only: guest checkout, order pages, staff accounts. */
 export function adminDb() {
   return createClient(url, process.env.SUPABASE_SECRET_KEY ?? "", {

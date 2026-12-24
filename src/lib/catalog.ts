@@ -1,11 +1,11 @@
 import "server-only";
 import { cache } from "react";
-import { db } from "./supabase/server";
+import { publicDb } from "./supabase/server";
 import { sortVariants } from "./format";
 import type { Product } from "./types";
 
 export const getProducts = cache(async (): Promise<Product[]> => {
-  const supabase = await db();
+  const supabase = publicDb();
   const { data, error } = await supabase
     .from("products")
     .select("*, variants(*)")

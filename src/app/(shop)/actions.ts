@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { adminDb } from "@/lib/supabase/server";
 import { sendOrderPlaced, sendStaffNewOrder } from "@/lib/email";
@@ -91,7 +92,8 @@ export async function placeOrder(_: CheckoutState, form: FormData): Promise<Chec
   }
   const { data: orderItems } = await supabase.from("order_items").select("*").eq("order_id", order.id);
   const placedItems = (orderItems ?? []) as OrderItem[];
-  await Promise.all([sendOrderPlaced(order, placedItems), sendStaffNewOrder(order, placedItems)]);
+  // Emails go out after the customer is sent to their order page, so a slow Google script never holds up checkout.
+  after(() => Promise.all([sendOrderPlaced(order, placedItems), sendStaffNewOrder(order, placedItems)]));
 
   revalidatePath("/", "layout");
   revalidatePath("/admin", "layout");
