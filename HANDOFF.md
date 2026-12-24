@@ -185,6 +185,8 @@ supabase/tests/run.sh
 - `publicDb()` (cookie-free, RLS still applies) is now used by `src/lib/catalog.ts`. `/` and product pages use `revalidate = 60`, and product pages use `generateStaticParams`. Existing `revalidatePath("/", "layout")` calls after orders and stock edits refresh them right away.
 - Measured on the deploy preview with iPhone emulation (4x CPU, slow network): home → product went from 1.4-3.2 s on live to about 60 ms once warm.
 - Don't read cookies (or use `db()`) in store pages again, or they go back to rendering on every tap.
+- Order emails (checkout, confirm payment, mark ready, release) are sent with `after()` from `next/server`, so the page responds first. Netlify supports `after()` through `waitUntil`. Email failures are still only logged.
+- Removed Montserrat weight 300 (unused). Checked on a throttled iPhone: first visit about 2 s LCP on every store page, no long main-thread blocking, and order tracking about as fast as a cached page.
 
 ### 2026-12-23 — staff email opens the order on any device
 - The staff "Open in admin" button links to `/admin/login?next=/admin/orders/<id>&access=<ADMIN_GATE_TOKEN>` (`staffLink()` in `src/lib/email.ts`). The access code is only ever added to staff emails, never customer ones.
